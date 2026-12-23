@@ -4,14 +4,12 @@
   // "?test" plays a short game with sentences that are not in the real game.
   const TRIAL = new URLSearchParams(location.search).has('test');
   const PHRASES = new Map(window.PHRASES.filter((p) => Boolean(p.test) === TRIAL).map((p) => [p.id, p]));
-  const M = window.DKMap;
+  const { LEVELS, STANDARD, project, unproject, distance, width: WIDTH, height: HEIGHT } = window.DKMap;
   const STORE = `hvor-snakker-de-saadan${TRIAL ? '-test' : ''}`;
   const COLORS = ['#D7263D', '#F5B700', '#1E8E5A', '#7B3FA0'];
   const INK = ['#fff', '#111', '#fff', '#fff'];
   const VOLUME = 'hvor-snakker-de-saadan-lydstyrke';
-  const WITHIN = 75;            // km. A pin this close gives a point, also outside the zones that count.
   const NUMBERS_FROM = 20;      // Points. More chalk marks than this are too small to read.
-  const HITS = [['Rigtigt område', 3], ['Naboområde', 2], [`Max ${WITHIN} km væk`, 1]];
   const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
 
   /*
@@ -34,19 +32,22 @@
   const sound = new Audio();
   sound.preload = 'auto';
   let state = load();
+  let M;                   // The map of the level.
   let shown = '';          // Which screen is on the board now. A new one gets the animations.
   let changedAt = 0;
   let infoOpen = false;
   let drawnPins = {};
 
   function fresh(keep = {}) {
-    return { view: 'start', stage: 'phrase', order: [], pos: 0, team: 0, pins: {}, done: [], seen: keep.seen || [], teams: keep.teams || ['Hold 1', 'Hold 2', 'Hold 3'] };
+    return { view: 'start', stage: 'phrase', order: [], pos: 0, team: 0, pins: {}, done: [], seen: keep.seen || [], teams: keep.teams || ['Hold 1', 'Hold 2', 'Hold 3'], level: keep.level || STANDARD };
   }
 
   function load() {
     try {
       const saved = JSON.parse(localStorage.getItem(STORE));
-      if (saved && Array.isArray(saved.order) && saved.order.every((id) => PHRASES.has(id))) return saved;
+      if (saved && Array.isArray(saved.order) && saved.order.every((id) => PHRASES.has(id))) {
+        return { ...fresh(), ...saved, level: LEVELS[saved.level] ? saved.level : STANDARD };
+      }
     } catch { /* A damaged state starts a new game. */ }
     return fresh();
   }
@@ -73,6 +74,7 @@
   const esc = (t) => String(t).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
   const phrase = () => PHRASES.get(state.order[state.pos]);
   const place = (p) => [p.lon, p.lat];
+  const hitTypes = () => [['Rigtigt område', 3], ['Naboområde', 2], [`Max ${M.within} km væk`, 1]];
   const solo = () => state.teams.length === 1;
   const pinsOf = (id) => state.pins[id] || {};
   const scene = () => (state.view === 'play' ? state.stage : state.view);
@@ -83,14 +85,14 @@
     // A place without a zone, or an island without neighbours, uses a distance of a similar size.
     if (zone < 0 ? km <= 10 : mine === zone) return 3;
     if (near.length ? near.includes(mine) : km <= 25) return 2;
-    return km <= WITHIN ? 1 : 0;
+    return km <= M.within ? 1 : 0;
   }
 
   function results(id) {
     const target = place(PHRASES.get(id));
     const list = state.teams.map((_, team) => {
       const pin = pinsOf(id)[team];
-      const km = pin ? M.distance(pin, target) : Infinity;
+      const km = pin ? distance(pin, target) : Infinity;
       return { team, km, hit: pin ? accuracy(pin, target, km) : 0 };
     });
     const best = Math.min(...list.map((r) => r.km));
@@ -113,11 +115,16 @@
       const ids = [...PHRASES.keys()];
       const seen = state.seen.length < ids.length ? state.seen : [];
       const order = [...shuffle(ids.filter((id) => !seen.includes(id))), ...shuffle(seen)];
-      set({ ...fresh({ seen, teams: state.teams }), order, view: 'play' });
+      set({ ...fresh({ ...state, seen }), order, view: 'play' });
     },
     teams(el) {
       const n = Number(el.dataset.n);
       set({ teams: Array.from({ length: n }, (_, i) => state.teams[i] || `Hold ${i + 1}`) });
+    },
+    level(el) {
+      state.level = el.dataset.n;
+      hangMap();
+      set({});
     },
     place() { stopSound(); set({ stage: 'pins', team: 0 }); },
     back() { set({ stage: 'phrase' }); },
@@ -257,10 +264,12 @@
     const n = state.teams.length;
     const rows = state.teams.map((t, i) => `<div class="seat rise" style="--d:${(0.3 + i * 0.08).toFixed(2)}s">${badge(i, 'big')}<input data-team="${i}" value="${esc(t)}" maxlength="18" autocomplete="off" aria-label="Navn på hold ${i + 1}">${i === n - 1 && n > 1 ? `<button type="button" class="remove" data-action="teams" data-n="${n - 1}" aria-label="Fjern hold ${i + 1}">&#215;</button>` : '<span class="remove"></span>'}</div>`).join('');
     const add = n < 4 ? `<button type="button" class="add rise" style="--d:${(0.3 + n * 0.08).toFixed(2)}s" data-action="teams" data-n="${n + 1}"><span aria-hidden="true">+</span>Tilføj hold</button>` : '';
+    const levels = Object.entries(LEVELS).map(([key, { name }]) => `<button type="button" data-action="level" data-n="${key}" aria-pressed="${key === state.level}">${name}</button>`).join('');
     return `<h1 class="title"><span class="write" style="--d:.2s">Danske</span> <span class="write" style="--d:.7s">dialekter</span></h1>
       ${TRIAL ? `<p class="trial rise" style="--d:.9s">Prøvespil med ${PHRASES.size} sætninger</p>` : ''}
       <button type="button" class="info rise" style="--d:.5s" data-action="info" aria-label="Sådan spiller man">i</button>
-      <div class="seats">${rows}${add}</div>`;
+      <div class="seats">${rows}${add}</div>
+      <div class="levels rise" style="--d:.7s" role="group" aria-label="Sværhed">${levels}</div>`;
   }
 
   function phraseView(p) {
@@ -299,8 +308,9 @@
   /* One player has no opponent, so the board shows the points and how close the pins were. */
   function soloEndView() {
     const hits = state.done.map((id) => results(id)[0].hit);
-    const title = hits.length ? `${scores()[0]} af ${hits.length * HITS[0][1]} point` : 'Ingen point endnu';
-    const counts = [...HITS, ['Længere væk', 0]].map(([text, points]) => [text, hits.filter((h) => h === points).length]);
+    const types = hitTypes();
+    const title = hits.length ? `${scores()[0]} af ${hits.length * types[0][1]} point` : 'Ingen point endnu';
+    const counts = [...types, ['Længere væk', 0]].map(([text, points]) => [text, hits.filter((h) => h === points).length]);
     const numbers = Math.max(...counts.map(([, n]) => n)) >= NUMBERS_FROM;
     const rows = counts.map(([text, n], i) => {
       const delay = 0.5 + i * 0.3;
@@ -356,7 +366,7 @@
   app.innerHTML = `<div class="stage booting">
     <div class="wall">
       <div class="rod top"><svg class="cord" viewBox="0 0 560 60" preserveAspectRatio="none" aria-hidden="true"><path d="M26 60L280 7L534 60"/></svg><i class="nail"></i></div>
-      <div class="paper"><div class="map-inner">${M.svg()}</div></div>
+      <div class="paper"><div class="map-inner"></div></div>
       <div class="rod bottom"></div>
     </div>
     <div class="board"></div>
@@ -368,8 +378,17 @@
   const stage = app.firstElementChild;
   const $ = (s) => stage.querySelector(s);
   const wall = $('.wall'), board = $('.board'), ledge = $('.ledge'), nav = $('.links'), go = $('.go'), volume = $('.volume input');
-  const map = $('.map'), overlay = $('.overlay'), zonePaths = [...map.querySelectorAll('.zone')];
-  map.insertAdjacentHTML('afterbegin', SHINE);
+  let map, overlay, zonePaths;
+
+  function hangMap() {
+    M = window.DKMap.level(state.level);
+    $('.map-inner').innerHTML = M.svg();
+    map = $('.map');
+    overlay = $('.overlay');
+    zonePaths = [...map.querySelectorAll('.zone')];
+    map.insertAdjacentHTML('afterbegin', SHINE);
+  }
+  hangMap();
 
   const box = (el, x, y, w, h) => {
     el.style.left = `${x}px`;
@@ -474,7 +493,7 @@
       let best = null;
       for (const [dx, dy] of spots) {
         const r = [it.x + dx, it.y + dy, w, h];
-        const outside = w * h - over(r, [1, 1, M.width - 2, M.height - 2]);
+        const outside = w * h - over(r, [1, 1, WIDTH - 2, HEIGHT - 2]);
         const cost = outside * 10 + taken.reduce((sum, t) => sum + over(r, t), 0);
         if (!best || cost < best.cost) best = { dx, dy, r, cost };
         if (!cost) break;
@@ -519,7 +538,7 @@
       return;
     }
     const pins = Object.entries(pinsOf(p.id)).filter(([i]) => state.teams[i]).map(([i, pin]) => {
-      const [x, y] = M.project(pin);
+      const [x, y] = project(pin);
       return { i: Number(i), x, y, key: `${x.toFixed(1)},${y.toFixed(1)}` };
     });
 
@@ -531,7 +550,7 @@
 
     // The answer. A screen that is only redrawn keeps what it shows.
     if (!isNew) return;
-    const [tx, ty] = M.project(place(p));
+    const [tx, ty] = project(place(p));
     const list = results(p.id);
     const still = calm.matches;
     const order = [...pins].sort((a, b) => list[b.i].km - list[a.i].km);   // The closest distance comes last.
@@ -586,7 +605,7 @@
             <li>${solo() ? 'Du får' : 'Hvert hold får'} point baseret på dette:</li>
           </ol>
           <dl>
-            ${HITS.map(([text, points]) => `<div><dt>${text}</dt><dd>${points} point</dd></div>`).join('')}
+            ${hitTypes().map(([text, points]) => `<div><dt>${text}</dt><dd>${points} point</dd></div>`).join('')}
             ${solo() ? '' : '<div class="extra"><dt>Tættest af alle hold</dt><dd>+1 ekstra</dd></div>'}
           </dl>
         </div></div>
@@ -621,7 +640,7 @@
     if (!e.target.closest('.placing .map')) return;
     const pt = new DOMPoint(e.clientX, e.clientY).matrixTransform(map.getScreenCTM().inverse());
     const id = phrase().id;
-    const pins = { ...pinsOf(id), [state.team]: M.unproject([pt.x, pt.y]) };
+    const pins = { ...pinsOf(id), [state.team]: unproject([pt.x, pt.y]) };
     const missing = state.teams.findIndex((_, i) => !pins[i]);
     set({ pins: { ...state.pins, [id]: pins }, team: missing < 0 ? state.team : missing });
   });

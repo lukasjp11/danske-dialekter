@@ -7,7 +7,7 @@ The game has 30 sentences. All have a recording. **Do not open `data/phrases.js`
 ## Play
 
 1. Open `index.html`.
-2. Click "Print kortene" and print one map for each team. On this page you select the number of maps, the colours, A4 or A3, the town names and the points.
+2. Click "Print kortene" and print one map for each team. On this page you select the number of maps, the level, the colours, A4 or A3, the town names and the points. The printed maps must have the same level as the game.
 3. Connect the PC to the TV with HDMI, and let the TV show the same as the PC.
 4. Press F for full screen.
 
@@ -21,18 +21,28 @@ The game has 30 sentences. All have a recording. **Do not open `data/phrases.js`
 
 Open `index.html?test` for a short game with 3 sentences: one from Jutland, one from Funen and one from Zealand. These sentences are not in the real game, and the test game does not change a game that you have saved.
 
+## Levels
+
+You select the level on the first page. It does not change during a game.
+
+| Level | Areas on the map | 1 point within |
+|---|---|---|
+| Let | 7 regions and Bornholm | 75 km |
+| Normal | 50 parts of the country | 50 km |
+| Svær | 154 historical herreder | 25 km |
+
 ## Points
 
 | The pin is | Points |
 |---|---|
-| In the correct zone | 3 |
-| In a neighbour zone | 2 |
-| Within 75 km | 1 |
+| In the correct area | 3 |
+| In a neighbour area | 2 |
+| Within the distance of the level | 1 |
 | Closest of all the teams | 1 more |
 
 To play alone, remove teams until one is left. One player does not get the extra point, and the last page shows the points and how close the pins were.
 
-Zones with a maximum of 5 km of water between them are also neighbours. Some islands have no neighbours. There, a pin within 25 km gives 2 points.
+Areas with a maximum of 5 km of water between them are also neighbours. Some islands have no neighbours. There, a pin within 25 km gives 2 points.
 
 ## Sources
 
@@ -51,6 +61,6 @@ The map uses these sources:
 - [Wikidata](https://www.wikidata.org/): the positions of the parishes
 - [Danish Wikipedia](https://da.wikipedia.org/): the parishes in each herred, CC BY-SA
 
-The zones are the historical herreder. They are calculated from the parishes, so the borders are approximate. `tools/build_map.py` makes `js/map-data.js`.
+The areas of Svær are the historical herreder. They are calculated from the parishes, so the borders are approximate. `tools/areas.csv` puts the herreder together to the areas of Normal and Let. `tools/build_map.py` makes `js/map-data.js`.
 
 The fonts are Andika and Kalam, SIL Open Font License. `tools/make_chalk.py` makes the strokes of the chalk letters in `js/chalk-letters.js` from Kalam.

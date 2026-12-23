@@ -4,7 +4,11 @@
   // One map unit is 1 km. Keep these constants equal to the constants in tools/build_map.py.
   const LAT0 = 56.1, WEST = 7.95, NORTH = 57.82;
   const KX = 111.32 * Math.cos(LAT0 * Math.PI / 180), KY = 111.2;
-  const { width, height, inset, zones, towns } = window.MAP;
+  const { width, height, inset, towns } = window.MAP;
+
+  // within: km. A pin this close gives a point, also outside the zones that count.
+  const LEVELS = { let: { name: 'Let', within: 75 }, normal: { name: 'Normal', within: 50 }, svaer: { name: 'Svær', within: 25 } };
+  const STANDARD = 'normal';
 
   function inInset(x, y) {
     return x >= inset.x && x <= inset.x + inset.w && y >= inset.y && y <= inset.y + inset.h;
@@ -29,40 +33,7 @@
     return 12742 * Math.asin(Math.sqrt(h));
   }
 
-  const shapes = zones.map((z) => new Path2D(z.d));
   const probe = document.createElement('canvas').getContext('2d');
-
-  // The coast is simplified, so a point on the shore can be some kilometres outside its zone.
-  function zoneAt(place) {
-    const [x, y] = project(place);
-    for (const r of [0, 1.5, 3]) {
-      for (let i = 0; i < (r ? 12 : 1); i++) {
-        const a = i * Math.PI / 6;
-        const hit = shapes.findIndex((s) => probe.isPointInPath(s, x + r * Math.cos(a), y + r * Math.sin(a)));
-        if (hit >= 0) return hit;
-      }
-    }
-    return -1;
-  }
-
-  // The school-map colours. Zones that touch get different colours.
-  function colourZones() {
-    const cells = zones.map((z) => new Set(
-      [...z.d.matchAll(/(-?[\d.]+)[ ,](-?[\d.]+)/g)].map((m) => `${Math.round(m[1] / 2.5)},${Math.round(m[2] / 2.5)}`)
-    ));
-    const colours = [];
-    cells.forEach((mine, i) => {
-      const used = new Set();
-      for (let j = 0; j < i; j++) {
-        if ([...cells[j]].some((c) => mine.has(c))) used.add(colours[j]);
-      }
-      const count = (c) => colours.filter((x) => x === c).length;
-      const free = [0, 1, 2, 3, 4].filter((c) => !used.has(c)).sort((a, b) => count(a) - count(b));
-      colours.push(free.length ? free[0] : 0);
-    });
-    return colours;
-  }
-  const colours = colourZones();
 
   const LEFT = new Set(['Esbjerg', 'Sønderborg', 'Tønder', 'Nyborg', 'Svendborg', 'Stege', 'København', 'Helsingør', 'Grenaa', 'Hjørring', 'Rudkøbing', 'Kolding', 'Roskilde', 'Holbæk', 'Horsens', 'Haderslev']);
   const base =
@@ -75,10 +46,52 @@
     return `<circle cx="${t.x}" cy="${t.y}" r="1"/><text x="${t.x + (toLeft ? -2.4 : 2.4)}" y="${t.y + 1.9}"${toLeft ? ' text-anchor="end"' : ''}>${t.navn}</text>`;
   }).join('') + '</g>';
 
-  function svg({ label = 'Kort over Danmark med områder' } = {}) {
-    const parts = zones.map((z, i) => `<path class="zone c${colours[i]}" d="${z.d}"/>`).join('');
-    return `<svg class="map" viewBox="0 0 ${width} ${height}" role="img" aria-label="${label}">${base}<g class="zones">${parts}</g>${labels}<g class="overlay"></g></svg>`;
+  function build(key) {
+    const zones = window.MAP.levels[key];
+    const shapes = zones.map((z) => new Path2D(z.d));
+
+    // The coast is simplified, so a point on the shore can be some kilometres outside its zone.
+    function zoneAt(place) {
+      const [x, y] = project(place);
+      for (const r of [0, 1.5, 3]) {
+        for (let i = 0; i < (r ? 12 : 1); i++) {
+          const a = i * Math.PI / 6;
+          const hit = shapes.findIndex((s) => probe.isPointInPath(s, x + r * Math.cos(a), y + r * Math.sin(a)));
+          if (hit >= 0) return hit;
+        }
+      }
+      return -1;
+    }
+
+    // The school-map colours. Zones that touch get different colours.
+    function colourZones() {
+      const cells = zones.map((z) => new Set(
+        [...z.d.matchAll(/(-?[\d.]+)[ ,](-?[\d.]+)/g)].map((m) => `${Math.round(m[1] / 2.5)},${Math.round(m[2] / 2.5)}`)
+      ));
+      const colours = [];
+      cells.forEach((mine, i) => {
+        const used = new Set();
+        for (let j = 0; j < i; j++) {
+          if ([...cells[j]].some((c) => mine.has(c))) used.add(colours[j]);
+        }
+        const count = (c) => colours.filter((x) => x === c).length;
+        const free = [0, 1, 2, 3, 4].filter((c) => !used.has(c)).sort((a, b) => count(a) - count(b));
+        colours.push(free.length ? free[0] : 0);
+      });
+      return colours;
+    }
+    const colours = colourZones();
+
+    function svg() {
+      const parts = zones.map((z, i) => `<path class="zone c${colours[i]}" d="${z.d}"/>`).join('');
+      return `<svg class="map" viewBox="0 0 ${width} ${height}" role="img" aria-label="Kort over Danmark med områder">${base}<g class="zones">${parts}</g>${labels}<g class="overlay"></g></svg>`;
+    }
+
+    return { ...LEVELS[key], svg, zoneAt, zoneName: (i) => (i < 0 ? '' : zones[i].navn), neighbours: (i) => (i < 0 ? [] : zones[i].naboer) };
   }
 
-  window.DKMap = { svg, project, unproject, distance, zoneAt, zoneName: (i) => (i < 0 ? '' : zones[i].navn), neighbours: (i) => (i < 0 ? [] : zones[i].naboer), width, height };
+  const built = {};
+  const level = (key) => (built[key] ||= build(key));
+
+  window.DKMap = { LEVELS, STANDARD, level, project, unproject, distance, width, height };
 })();

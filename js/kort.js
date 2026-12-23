@@ -5,9 +5,9 @@
   const MOST = 6;
   const PRINTER = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 8V3h10v5M7 17H4a1 1 0 0 1-1-1v-6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v6a1 1 0 0 1-1 1h-3M7 14h10v7H7z"/></svg>';
   const ARROW = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4M11 5l-7 7 7 7"/></svg>';
-  const MAP = window.DKMap.svg();
-  const teams = teamsInGame();
-  const POINTS = [['3', 'Rigtigt område'], ['2', 'Naboområde'], ['1', 'Max 75 km væk'], ...(teams > 1 ? [['+1', 'Tættest af alle hold']] : [])];
+  const { LEVELS, STANDARD } = window.DKMap;
+  const game = load();
+  const teams = game.teams?.length >= 1 && game.teams.length <= 4 ? game.teams.length : 3;
 
   // The first option of each choice is the standard. The other option sets its class on the pile.
   const CHOICES = [
@@ -18,21 +18,28 @@
   ];
 
   let count = teams;
+  let level = LEVELS[game.level] ? game.level : STANDARD;
 
-  function teamsInGame() {
-    try {
-      const n = JSON.parse(localStorage.getItem(STORE))?.teams?.length;
-      if (n >= 1 && n <= 4) return n;
-    } catch { /* Use the standard number of teams. */ }
-    return 3;
+  function load() {
+    try { return JSON.parse(localStorage.getItem(STORE)) || {}; } catch { return {}; }
   }
 
-  const SHEET = `<article class="sheet">
+  /* The game and the printed maps must have the same level. A game that is in progress keeps its level. */
+  function saveLevel() {
+    if (game.view && game.view !== 'start') return;
+    try { localStorage.setItem(STORE, JSON.stringify({ order: [], ...game, level })); } catch { /* The sheets still show the level. */ }
+  }
+
+  function sheet() {
+    const map = window.DKMap.level(level);
+    const points = [['3', 'Rigtigt område'], ['2', 'Naboområde'], ['1', `Max ${map.within} km væk`], ...(teams > 1 ? [['+1', 'Tættest af alle hold']] : [])];
+    return `<article class="sheet">
       <header>Danske dialekter</header>
-      <ul class="points">${POINTS.map(([n, text]) => `<li><b>${n}</b>${text}</li>`).join('')}</ul>
-      <i class="bar"></i>${MAP}<i class="bar"></i>
-      <footer><span>Inddelingerne følger cirka de gamle herreder.</span><span class="km">50 km <i></i></span></footer>
+      <ul class="points">${points.map(([n, text]) => `<li><b>${n}</b>${text}</li>`).join('')}</ul>
+      <i class="bar"></i>${map.svg()}<i class="bar"></i>
+      <footer><span>Sværhed: ${map.name}. Inddelingerne følger cirka de gamle herreder.</span><span class="km">50 km <i></i></span></footer>
     </article>`;
+  }
 
   const choice = ([label, name, standard, other]) => `<h2>${label}</h2>
       <div class="options" role="radiogroup" aria-label="${label}">
@@ -47,6 +54,8 @@
       <div class="choices">
         <h2>Antal kort</h2>
         <div class="count"><button type="button" data-action="less" aria-label="Færre kort">&#8722;</button><output></output><button type="button" data-action="more" aria-label="Flere kort">+</button></div>
+        <h2>Sværhed</h2>
+        <div class="options three" role="radiogroup" aria-label="Sværhed">${Object.entries(LEVELS).map(([key, { name }]) => `<label><input type="radio" name="level" value="${key}"${key === level ? ' checked' : ''}><span>${name}</span></label>`).join('')}</div>
         ${CHOICES.map(choice).join('')}
       </div>
     </div></div>
@@ -64,7 +73,7 @@
   function setPaper(size) { paper.textContent = `@page { size: ${size} portrait; margin: 0; }`; }
 
   function draw() {
-    $('.pile').innerHTML = SHEET.repeat(count);
+    $('.pile').innerHTML = sheet().repeat(count);
     stage.querySelectorAll('.sheet').forEach((el, i) => el.style.setProperty('--below', i));
     $('output').textContent = count;
     $('[data-action="less"]').disabled = count === 1;
@@ -84,6 +93,11 @@
   });
 
   stage.addEventListener('change', (e) => {
+    if (e.target.name === 'level') {
+      level = e.target.value;
+      saveLevel();
+      return draw();
+    }
     const on = e.target.value === 'on';
     $('.pile').classList.toggle(e.target.name, on);
     if (e.target.name === 'a3') setPaper(on ? 'A3' : 'A4');

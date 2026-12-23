@@ -147,6 +147,10 @@ a.link { font-family: var(--font); }
 .seats { position: absolute; left: 56px; right: 72px; top: 236px; display: flex; flex-direction: column; gap: 20px; }
 .seat, .add { display: flex; align-items: center; gap: 24px; height: 90px; }
 .seat input { flex: 1; width: 100%; min-width: 0; padding: 0 6px 2px; border: 0; border-bottom: 3px solid var(--chalk-line); border-radius: 0; background: transparent; color: var(--chalk); font: 400 46px/1.4 var(--hand); transition: border-color .2s ease; }
+.levels { position: absolute; left: 56px; right: 72px; bottom: 36px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+.levels button { padding: 5px 0; border: 3px solid var(--chalk-line); border-radius: 12px; background: transparent; color: var(--chalk-soft); font: 400 27px/1.4 var(--font); cursor: pointer; transition: border-color .2s ease, color .2s ease; }
+.levels button:hover { border-color: var(--chalk); }
+.levels button[aria-pressed="true"] { border-color: var(--yellow); color: var(--yellow); }
 .seat input:focus { border-color: var(--yellow); outline: none; }
 .remove { flex: none; width: 48px; height: 48px; padding: 0; border: 0; background: transparent; color: var(--chalk-soft); font-size: 40px; line-height: 1; }
 button.remove:hover { color: var(--yellow); }

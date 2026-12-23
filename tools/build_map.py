@@ -1,9 +1,10 @@
-"""Builds js/map-data.js: the coast, the zones (historical herreder) and the towns.
+"""Builds js/map-data.js: the coast, the zones of each level and the towns.
 
 Run: uv run --with shapely python tools/build_map.py <directory with DK/SE/DE.geojson>
 The coast files are "<CC>-region-01m-4326-2020.geojson" from Eurostat GISCO.
-Each parish church gets a Voronoi cell. A zone is the union of the cells in one herred,
-so the zone borders are approximate.
+Each parish church gets a Voronoi cell. A zone of the level "svaer" is the union of the cells in
+one historical herred, so the zone borders are approximate. tools/areas.csv puts the herreder
+together to the larger zones of the levels "normal" and "let".
 """
 import csv, json, math, sys
 from pathlib import Path
@@ -59,10 +60,13 @@ born_dk = to_map(land['DK'].intersection(box(14.5, 54.9, 15.3, 55.4)), True).buf
 clip = box(7, 54, 14, 58.3)
 other = {cc: to_map(land[cc].intersection(clip), False).buffer(0).intersection(frame).difference(hole) for cc in ('SE', 'DE')}
 
-rows = [r for r in csv.DictReader(open(ROOT / 'tools' / 'sogne.csv', encoding='utf-8'))]
-zones = []
-outlines = []
-parts = {}
+def table(name):
+    with open(ROOT / 'tools' / name, encoding='utf-8') as f:
+        return list(csv.DictReader(f))
+
+rows = table('sogne.csv')
+groups_of = {r['herred']: {'let': r['let'], 'normal': r['normal'], 'svaer': r['herred']} for r in table('areas.csv')}
+cells_of = []
 for part, dk, inset in ((False, main_dk, False), (True, born_dk, True)):
     pts, names = [], []
     seen = set()
@@ -75,24 +79,32 @@ for part, dk, inset in ((False, main_dk, False), (True, born_dk, True)):
         seen.add(key); pts.append(Point(p)); names.append(r['herred'])
     cells = list(voronoi_polygons(MultiPoint(pts), extend_to=dk.envelope.buffer(20)).geoms)
     tree = STRtree(cells)
-    groups = {}
-    for pt, name in zip(pts, names):
-        cell = cells[next(i for i in tree.query(pt) if cells[i].covers(pt))]
-        groups.setdefault(name, []).append(cell)
-    shapes = {name: unary_union(cs).buffer(0).intersection(dk) for name, cs in groups.items()}
-    # An enclave is too small for a pin, so it goes to the neighbour with the longest common border.
-    for name in list(shapes):
-        pieces = sorted(polygons(shapes[name]), key=lambda p: -p.area)
-        for piece in pieces[1:]:
-            border = {n: s.buffer(.05).intersection(piece.exterior).length for n, s in shapes.items() if n != name}
-            near = max(border, key=border.get)
-            if piece.area < 60 and border[near] > .6 * piece.exterior.length:
-                shapes[name] = shapes[name].difference(piece.buffer(.01))
-                shapes[near] = unary_union([shapes[near], piece.buffer(.02)]).buffer(0)
-    for name, zone in sorted(shapes.items()):
-        parts[name] = [p for p in polygons(zone) if p.area > 25]
-        d = path(zone)
-        if d: zones.append((name, d, zone.area)); outlines.append((part, zone))
+    cells_of.append((part, dk, [(name, cells[next(i for i in tree.query(pt) if cells[i].covers(pt))]) for pt, name in zip(pts, names)]))
+
+def zones_of(level):
+    zones = []
+    for part, dk, cells in cells_of:
+        groups = {}
+        for herred, cell in cells:
+            groups.setdefault(groups_of[herred][level], []).append(cell)
+        shapes = {name: unary_union(cs).buffer(0).intersection(dk) for name, cs in groups.items()}
+        # An enclave is too small for a pin, so it goes to the neighbour with the longest common border.
+        for name in list(shapes):
+            pieces = sorted(polygons(shapes[name]), key=lambda p: -p.area)
+            for piece in pieces[1:]:
+                border = {n: s.buffer(.05).intersection(piece.exterior).length for n, s in shapes.items() if n != name}
+                near = max(border, key=border.get, default=None)
+                if near and piece.area < 60 and border[near] > .6 * piece.exterior.length:
+                    shapes[name] = shapes[name].difference(piece.buffer(.01))
+                    shapes[near] = unary_union([shapes[near], piece.buffer(.02)]).buffer(0)
+        zones += [(name, d, part, zone) for name, zone in sorted(shapes.items()) for d in [path(zone)] if d]
+    near = [[j for j, (_, _, other, b) in enumerate(zones) if j != i and part == other and a.distance(b) <= NEIGHBOUR_GAP]
+            for i, (_, _, part, a) in enumerate(zones)]
+    areas = sorted(zone.area for *_, zone in zones)
+    print(level, len(zones), 'zones; median', round(areas[len(areas) // 2]), 'km2; smallest', [(n, round(z.area)) for n, _, _, z in sorted(zones, key=lambda z: z[3].area)[:4]])
+    print('  more than one large piece', [(n, k) for n, _, _, z in zones for k in [sum(p.area > 25 for p in polygons(z))] if k > 1])
+    print('  no neighbours', [zones[i][0] for i, nb in enumerate(near) if not nb], 'covered', round(sum(areas) / (main_dk.area + born_dk.area), 3))
+    return [dict(navn=n.split(' (')[0], d=d, naboer=nb) for (n, d, _, _), nb in zip(zones, near)]
 
 towns = [('Skagen', 10.583, 57.721), ('Hjørring', 9.983, 57.464), ('Frederikshavn', 10.537, 57.441), ('Aalborg', 9.922, 57.048),
  ('Thisted', 8.695, 56.957), ('Nykøbing M', 8.862, 56.795), ('Lemvig', 8.31, 56.549), ('Struer', 8.589, 56.491), ('Holstebro', 8.617, 56.36),
@@ -105,17 +117,8 @@ towns = [('Skagen', 10.583, 57.721), ('Hjørring', 9.983, 57.464), ('Frederiksha
  ('København', 12.568, 55.676), ('Helsingør', 12.592, 56.036), ('Nakskov', 11.136, 54.83), ('Nykøbing F', 11.87, 54.769), ('Stege', 12.286, 54.987),
  ('Rønne', 14.706, 55.101), ('Tranebjerg', 10.59, 55.833)]
 
-neighbours = [[j for j, (other_part, b) in enumerate(outlines) if j != i and part == other_part and a.distance(b) <= NEIGHBOUR_GAP]
-              for i, (part, a) in enumerate(outlines)]
-
 data = dict(width=WIDTH, height=HEIGHT, inset=INSET,
             denmark=path(main_dk) + path(born_dk), sweden=path(other['SE']), germany=path(other['DE']),
-            zones=[dict(navn=n.split(' (')[0], d=d, naboer=nb) for (n, d, _), nb in zip(zones, neighbours)],
+            levels={level: zones_of(level) for level in ('let', 'normal', 'svaer')},
             towns=[dict(navn=n, x=round(p[0], 1), y=round(p[1], 1)) for n, lon, lat in towns for p in [project(lon, lat, bornholm(lon))]])
 (ROOT / 'js' / 'map-data.js').write_text('/* Generated by tools/build_map.py. Do not edit. */\nwindow.MAP = ' + json.dumps(data, ensure_ascii=False, separators=(',', ':')) + ';\n', encoding='utf-8')
-areas = sorted(a for *_, a in zones)
-print(len(rows), 'parishes', len(zones), 'zones; median', round(areas[len(areas)//2]), 'km2; smallest', [ (n, round(a)) for n, _, a in sorted(zones, key=lambda z: z[2])[:8]])
-split = [(n, len(p)) for n, p in parts.items() if len(p) > 1]
-print('zones in more than one large piece', split)
-print('neighbours: median', sorted(map(len, neighbours))[len(neighbours) // 2], 'none:', [zones[i][0] for i, nb in enumerate(neighbours) if not nb])
-print('covered', round(sum(areas) / (main_dk.area + born_dk.area), 3))
