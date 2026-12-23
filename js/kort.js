@@ -6,7 +6,8 @@
   const PRINTER = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 8V3h10v5M7 17H4a1 1 0 0 1-1-1v-6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v6a1 1 0 0 1-1 1h-3M7 14h10v7H7z"/></svg>';
   const ARROW = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4M11 5l-7 7 7 7"/></svg>';
   const MAP = window.DKMap.svg();
-  const POINTS = [['3', 'Rigtigt område'], ['2', 'Naboområde'], ['1', 'Max 75 km væk'], ['+1', 'Tættest af alle hold']];
+  const teams = teamsInGame();
+  const POINTS = [['3', 'Rigtigt område'], ['2', 'Naboområde'], ['1', 'Max 75 km væk'], ...(teams > 1 ? [['+1', 'Tættest af alle hold']] : [])];
 
   // The first option of each choice is the standard. The other option sets its class on the pile.
   const CHOICES = [
@@ -16,12 +17,12 @@
     ['Point på kortet', 'with-points', 'Uden', 'Med']
   ];
 
-  let count = teamsInGame();
+  let count = teams;
 
   function teamsInGame() {
     try {
       const n = JSON.parse(localStorage.getItem(STORE))?.teams?.length;
-      if (n >= 2 && n <= 4) return n;
+      if (n >= 1 && n <= 4) return n;
     } catch { /* Use the standard number of teams. */ }
     return 3;
   }

@@ -11,6 +11,7 @@
   const VOLUME = 'hvor-snakker-de-saadan-lydstyrke';
   const WITHIN = 75;            // km. A pin this close gives a point, also outside the zones that count.
   const NUMBERS_FROM = 20;      // Points. More chalk marks than this are too small to read.
+  const HITS = [['Rigtigt område', 3], ['Naboområde', 2], [`Max ${WITHIN} km væk`, 1]];
   const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
 
   /*
@@ -72,6 +73,7 @@
   const esc = (t) => String(t).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
   const phrase = () => PHRASES.get(state.order[state.pos]);
   const place = (p) => [p.lon, p.lat];
+  const solo = () => state.teams.length === 1;
   const pinsOf = (id) => state.pins[id] || {};
   const scene = () => (state.view === 'play' ? state.stage : state.view);
 
@@ -93,7 +95,7 @@
     });
     const best = Math.min(...list.map((r) => r.km));
     return list.map((r) => {
-      const closest = r.km < Infinity && r.km - best < 0.5;
+      const closest = !solo() && r.km < Infinity && r.km - best < 0.5;
       return { ...r, closest, points: r.hit + (closest ? 1 : 0) };
     });
   }
@@ -205,9 +207,9 @@
   function primary() {
     if (state.view === 'start') return ['start', 'Start spillet', true];
     if (state.view === 'end') return ['home', 'Nyt spil', true];
-    if (state.stage === 'phrase') return ['place', 'Alle nåle er sat', true];
+    if (state.stage === 'phrase') return ['place', solo() ? 'Sæt nålen' : 'Alle nåle er sat', true];
     if (state.stage === 'pins') return ['reveal', 'Vis stedet', Object.keys(pinsOf(phrase().id)).length > 0];
-    return ['next', state.pos + 1 < state.order.length ? 'Næste' : 'Vis vinderen', true];
+    return ['next', state.pos + 1 < state.order.length ? 'Næste' : solo() ? 'Vis resultatet' : 'Vis vinderen', true];
   }
 
   /* ---------- Small parts ---------- */
@@ -217,7 +219,7 @@
   const link = (action, text) => `<button type="button" class="link" data-action="${action}">${text}</button>`;
 
   /* Chalk tally marks. The last "gained" strokes are drawn while you watch. */
-  function tally(n, gained = 0, delay = 0, step = 0.22) {
+  function tally(n, gained = 0, delay = 0, step = 0.22, unit = 'point') {
     let strokes = '';
     let x = 0, k = 0;
     const stroke = (d) => {
@@ -232,7 +234,7 @@
       x += up * 13 + 16;
     }
     const w = Math.max(x - 8, 10);
-    return `<svg class="tally" width="${w}" height="42" viewBox="0 0 ${w} 42" role="img" aria-label="${n} point">${strokes}</svg>`;
+    return `<svg class="tally" width="${w}" height="42" viewBox="0 0 ${w} 42" role="img" aria-label="${n} ${unit}">${strokes}</svg>`;
   }
 
   function scoreRow(gained) {
@@ -253,7 +255,7 @@
 
   function startView() {
     const n = state.teams.length;
-    const rows = state.teams.map((t, i) => `<div class="seat rise" style="--d:${(0.3 + i * 0.08).toFixed(2)}s">${badge(i, 'big')}<input data-team="${i}" value="${esc(t)}" maxlength="18" autocomplete="off" aria-label="Navn på hold ${i + 1}">${i === n - 1 && n > 2 ? `<button type="button" class="remove" data-action="teams" data-n="${n - 1}" aria-label="Fjern hold ${i + 1}">&#215;</button>` : '<span class="remove"></span>'}</div>`).join('');
+    const rows = state.teams.map((t, i) => `<div class="seat rise" style="--d:${(0.3 + i * 0.08).toFixed(2)}s">${badge(i, 'big')}<input data-team="${i}" value="${esc(t)}" maxlength="18" autocomplete="off" aria-label="Navn på hold ${i + 1}">${i === n - 1 && n > 1 ? `<button type="button" class="remove" data-action="teams" data-n="${n - 1}" aria-label="Fjern hold ${i + 1}">&#215;</button>` : '<span class="remove"></span>'}</div>`).join('');
     const add = n < 4 ? `<button type="button" class="add rise" style="--d:${(0.3 + n * 0.08).toFixed(2)}s" data-action="teams" data-n="${n + 1}"><span aria-hidden="true">+</span>Tilføj hold</button>` : '';
     return `<h1 class="title"><span class="write" style="--d:.2s">Danske</span> <span class="write" style="--d:.7s">dialekter</span></h1>
       ${TRIAL ? `<p class="trial rise" style="--d:.9s">Prøvespil med ${PHRASES.size} sætninger</p>` : ''}
@@ -274,7 +276,8 @@
       const where = pins[i] ? M.zoneName(M.zoneAt(pins[i])) || 'Uden for områderne' : 'Mangler';
       return `<button type="button" class="team rise ${i === state.team ? 'active' : ''} ${pins[i] ? '' : 'missing'}" style="--d:${(0.3 + i * 0.08).toFixed(2)}s" data-action="team" data-n="${i}" aria-pressed="${i === state.team}">${badge(i, 'mid')}<span class="text"><span class="name">${esc(t)}</span><span class="where">${esc(where)}</span></span></button>`;
     }).join('');
-    return `<div class="ask"><h1 class="fit rise" style="--d:.2s">Hvor satte <em>${esc(state.teams[state.team])}</em> nålen?</h1></div>
+    const question = solo() ? 'Hvor sætter du <em>nålen</em>?' : `Hvor satte <em>${esc(state.teams[state.team])}</em> nålen?`;
+    return `<div class="ask"><h1 class="fit rise" style="--d:.2s">${question}</h1></div>
       <p class="hint rise" style="--d:.25s">Klik på kortet.</p>
       <div class="team-list">${rows}</div>`;
   }
@@ -293,7 +296,22 @@
       ${scoreRow(gained)}`;
   }
 
+  /* One player has no opponent, so the board shows the points and how close the pins were. */
+  function soloEndView() {
+    const hits = state.done.map((id) => results(id)[0].hit);
+    const title = hits.length ? `${scores()[0]} af ${hits.length * HITS[0][1]} point` : 'Ingen point endnu';
+    const counts = [...HITS, ['Længere væk', 0]].map(([text, points]) => [text, hits.filter((h) => h === points).length]);
+    const numbers = Math.max(...counts.map(([, n]) => n)) >= NUMBERS_FROM;
+    const rows = counts.map(([text, n], i) => {
+      const delay = 0.5 + i * 0.3;
+      const marks = numbers ? `<b class="sum">${n}</b>` : n ? tally(n, n, delay + 0.2, Math.min(0.12, 1.4 / n), 'gange') : '<span class="none">0</span>';
+      return `<li class="rise" style="--d:${delay.toFixed(2)}s"><span class="name">${text}</span><span class="marks">${marks}</span></li>`;
+    }).join('');
+    return `<div class="winner"><h1 class="fit"><span class="write" style="--d:.3s">${title}</span></h1></div><ol class="final">${rows}</ol>`;
+  }
+
   function endView() {
+    if (solo()) return soloEndView();
     const sum = scores();
     const top = Math.max(...sum);
     const winners = state.teams.filter((_, i) => sum[i] === top).map(esc);
@@ -322,7 +340,7 @@
     }
     if (name === 'phrase') return link('finish', 'Stop spil');
     if (name === 'pins') return link('back', 'Tilbage') + link('finish', 'Stop spil');
-    if (name === 'answer') return link('fix', 'Ret nålene') + link('finish', 'Stop spil');
+    if (name === 'answer') return link('fix', solo() ? 'Ret nålen' : 'Ret nålene') + link('finish', 'Stop spil');
     return state.done.length < state.order.length ? link('resume', 'Fortsæt spillet') : '';
   }
 
@@ -564,14 +582,12 @@
           <h2 id="note-title">Sådan spiller man</h2>
           <ol>
             <li>Lyt til optagelsen</li>
-            <li>Hvert hold sætter en nål på kortet</li>
-            <li>Hvert hold får point baseret på dette:</li>
+            <li>${solo() ? 'Sæt en nål på kortet' : 'Hvert hold sætter en nål på kortet'}</li>
+            <li>${solo() ? 'Du får' : 'Hvert hold får'} point baseret på dette:</li>
           </ol>
           <dl>
-            <div><dt>Rigtigt område</dt><dd>3 point</dd></div>
-            <div><dt>Naboområde</dt><dd>2 point</dd></div>
-            <div><dt>Max ${WITHIN} km væk</dt><dd>1 point</dd></div>
-            <div class="extra"><dt>Tættest af alle hold</dt><dd>+1 ekstra</dd></div>
+            ${HITS.map(([text, points]) => `<div><dt>${text}</dt><dd>${points} point</dd></div>`).join('')}
+            ${solo() ? '' : '<div class="extra"><dt>Tættest af alle hold</dt><dd>+1 ekstra</dd></div>'}
           </dl>
         </div></div>
         <div class="rod"></div>

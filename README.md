@@ -30,6 +30,8 @@ Open `index.html?test` for a short game with 3 sentences: one from Jutland, one 
 | Within 75 km | 1 |
 | Closest of all the teams | 1 more |
 
+To play alone, remove teams until one is left. One player does not get the extra point, and the last page shows the points and how close the pins were.
+
 Zones with a maximum of 5 km of water between them are also neighbours. Some islands have no neighbours. There, a pin within 25 km gives 2 points.
 
 ## Sources

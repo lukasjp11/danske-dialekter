@@ -247,6 +247,7 @@ button.remove:hover { color: var(--yellow); }
 .final .marks { flex: 1; }
 .final .tally { width: auto; max-width: 100%; height: 63px; }
 .final .none { font-family: var(--hand); }
+.final .none, .final .sum { position: relative; top: .14em; }
 
 /* ---------- Map ---------- */
 
