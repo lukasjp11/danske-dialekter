@@ -342,7 +342,7 @@
       <div class="rod bottom"></div>
     </div>
     <div class="board"></div>
-    <div class="ledge"><i class="chalk white"></i><i class="chalk yellow"></i></div>
+    <div class="ledge"><i class="chalk white"></i><i class="chalk yellow"></i><i class="eraser"></i><i class="dust"></i><i class="chalk pink"></i></div>
     <nav class="links"></nav>
     <button type="button" class="go"></button>
     <div class="volume">${speaker(true)}<input type="range" min="0" max="1" step="0.01" aria-label="Lydstyrke">${speaker(false)}</div>

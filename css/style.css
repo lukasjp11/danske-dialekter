@@ -94,6 +94,13 @@ button { cursor: pointer; }
 .chalk { position: absolute; top: -12px; height: 13px; border-radius: 6px; transition: left var(--move) var(--ease); }
 .chalk.white { left: var(--chalk-x, 100px); width: 70px; background: var(--chalk); }
 .chalk.yellow { left: calc(var(--chalk-x, 100px) + 86px); width: 44px; background: var(--yellow); }
+.chalk.pink { left: calc(var(--chalk-x, 100px) + 312px); top: -10px; width: 34px; height: 11px; background: #E9AFA6; }
+.eraser, .dust { position: absolute; transition: left var(--move) var(--ease), opacity .4s ease; }
+.eraser { left: calc(var(--chalk-x, 100px) + 172px); top: -20px; width: 96px; height: 21px; border-radius: 5px; background: linear-gradient(#B98A55 62%, #5B6470 62%); }
+.eraser::before { content: ''; position: absolute; left: 12px; right: 12px; top: 5px; height: 3px; border-radius: 2px; background: var(--wood); }
+.dust { left: calc(var(--chalk-x, 100px) + 278px); top: -5px; width: 4px; height: 4px; border-radius: 50%; background: var(--chalk); box-shadow: 9px -2px 0 -.5px var(--chalk), 18px 1px 0 -1px var(--chalk); }
+/* The ledge is short while the pins are placed. */
+[data-scene="pins"] .dust, [data-scene="pins"] .chalk.pink { opacity: 0; }
 
 /* The wall map rolls up and down like a school map. */
 .wall { position: absolute; z-index: 1; }

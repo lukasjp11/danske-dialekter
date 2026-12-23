@@ -49,7 +49,7 @@
         ${CHOICES.map(choice).join('')}
       </div>
     </div></div>
-    <div class="ledge"><i class="chalk white"></i><i class="chalk yellow"></i></div>
+    <div class="ledge"><i class="chalk white"></i><i class="chalk yellow"></i><i class="eraser"></i><i class="dust"></i><i class="chalk pink"></i></div>
     <div class="pile"></div>
     <a class="back" href="index.html${location.search}">${ARROW}Tilbage til spillet</a>
     <button type="button" class="go" data-action="print"></button>
