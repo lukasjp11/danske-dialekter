@@ -288,7 +288,7 @@
   }
 
   function phraseView(p) {
-    return `<p class="counter rise" style="--d:.15s">Sætning ${state.pos + 1} af ${state.order.length}</p>
+    return `<p class="counter rise" style="--d:.15s">${state.pos + 1} af ${state.order.length}</p>
       <div class="sentence"><h1 class="fit">${written(p.tekst, 0.35, 0.13)}</h1></div>
       ${clip(p)}
       ${scoreRow()}`;
