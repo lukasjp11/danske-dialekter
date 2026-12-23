@@ -100,6 +100,9 @@ button { cursor: pointer; }
 .rod { height: 20px; border-radius: 10px; background: var(--wood-dark); box-shadow: 0 3px 6px rgb(29 26 20 / .25); }
 .rod.top { z-index: 1; }
 .rod.bottom { z-index: 1; }
+.cord { position: absolute; left: 0; bottom: 14px; width: 100%; height: 52px; overflow: visible; fill: none; stroke: #7D6A4C; stroke-width: 3.5; filter: drop-shadow(0 3px 2px rgb(29 26 20 / .3)); }
+.cord path { vector-effect: non-scaling-stroke; }
+.nail { position: absolute; left: calc(50% - 8.5px); bottom: 51px; width: 17px; height: 17px; border-radius: 50%; background: #A5A8A8; }
 .paper { overflow: hidden; background: var(--paper); box-shadow: 0 10px 24px rgb(29 26 20 / .18); }
 .wall .rod, .wall .paper { transition-delay: 0s, .15s, 0s, .15s, 0s; }
 .wall.rolled .rod, .wall.rolled .paper { opacity: 0; transition-delay: 0s, 0s, 0s, 0s, .45s; }
@@ -123,6 +126,10 @@ a.link { font-family: var(--font); }
 .badge { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; font-family: var(--font); font-size: 30px; font-weight: 700; line-height: 1; }
 .badge.mid { width: 52px; height: 52px; font-size: 32px; }
 .badge.big { width: 60px; height: 60px; font-size: 36px; }
+
+/* js/chalk.js draws the letters over the text, which stays for the layout and for screen readers. */
+.chalk-layer { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.view .drawn { color: transparent; animation: none; }
 
 /* ---------- Start ---------- */
 
@@ -253,7 +260,11 @@ button.remove:hover { color: var(--yellow); }
 .towns, .overlay { pointer-events: none; }
 .towns circle { fill: var(--ink); }
 .towns text { font: 400 5.6px Helvetica, Arial, sans-serif; fill: var(--ink); paint-order: stroke; stroke: #FFFDF4; stroke-width: 1.3px; stroke-linejoin: round; }
-.pin path { stroke: var(--ink); stroke-width: .9; }
+.pin .cast { fill: #1D1A14; opacity: .28; }
+.pin path.cast { stroke: #1D1A14; stroke-width: 1.3; stroke-linecap: round; }
+.pin .needle { stroke: #596066; stroke-width: 1.8; stroke-linecap: round; }
+.pin .head { stroke: rgb(20 16 10 / .55); stroke-width: .6; }
+.pin .spot { fill: #fff; opacity: .75; }
 .pin text { font: 900 9px Helvetica, Arial, sans-serif; text-anchor: middle; }
 .ray { stroke: var(--ink); stroke-width: 1.3; stroke-dasharray: 4 2.6; }
 .distance rect { fill: #fff; stroke: var(--ink); stroke-width: .8; }

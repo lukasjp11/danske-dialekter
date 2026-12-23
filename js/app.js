@@ -25,8 +25,8 @@
     end: { board: [44, 36, 1512, 740], map: 'none', ledge: [80, 776, 500, 100], go: [1196, 802, 360], links: [44, 822, 220] }
   };
   const MAPS = {
-    side: { rod: [966, 30, 590], paper: [976, 48, 570, 711], inner: [2, 8, 566, 695] },
-    big: { rod: [765, 18, 700], paper: [775, 36, 680, 828], inner: [8, 8, 664, 812] }
+    side: { rod: [981, 74, 560], paper: [991, 92, 540, 667], inner: [2, 8, 536, 651] },
+    big: { rod: [784, 66, 662], paper: [794, 84, 642, 780], inner: [8, 8, 626, 764] }
   };
 
   const app = document.getElementById('app');
@@ -328,13 +328,16 @@
 
   /* ---------- The stage ---------- */
 
+  // The light and the shadow of the round pin heads.
+  const SHINE = `<defs><radialGradient id="shine" cx=".36" cy=".3" r=".75"><stop offset="0" stop-color="#fff" stop-opacity=".5"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-opacity=".42"/></radialGradient></defs>`;
+
   function speaker(loud) {
     return `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 4V5L7 9z"/>${loud ? '<path class="waves" d="M15 9.2a4 4 0 0 1 0 5.6M17.6 6.4a8 8 0 0 1 0 11.2"/>' : ''}</svg>`;
   }
 
   app.innerHTML = `<div class="stage booting">
     <div class="wall">
-      <div class="rod top"></div>
+      <div class="rod top"><svg class="cord" viewBox="0 0 560 60" preserveAspectRatio="none" aria-hidden="true"><path d="M26 60L280 7L534 60"/></svg><i class="nail"></i></div>
       <div class="paper"><div class="map-inner">${M.svg()}</div></div>
       <div class="rod bottom"></div>
     </div>
@@ -348,6 +351,7 @@
   const $ = (s) => stage.querySelector(s);
   const wall = $('.wall'), board = $('.board'), ledge = $('.ledge'), nav = $('.links'), go = $('.go'), volume = $('.volume input');
   const map = $('.map'), overlay = $('.overlay'), zonePaths = [...map.querySelectorAll('.zone')];
+  map.insertAdjacentHTML('afterbegin', SHINE);
 
   const box = (el, x, y, w, h) => {
     el.style.left = `${x}px`;
@@ -425,20 +429,25 @@
     });
     board.append(view);
     tidy(view);
+    if (isNew && !calm.matches) window.writeChalk(view);
   }
 
   /* ---------- What is drawn on the wall map ---------- */
 
-  const PIN = 'M0 0L-6.4 -13A7.8 7.8 0 1 1 6.4 -13Z';
-
   function marker(i, x, y, drop) {
-    return `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)})"><g class="pin${drop ? ' drop' : ''}"><path d="${PIN}" fill="${COLORS[i]}"/><text y="-14" fill="${INK[i]}">${i + 1}</text></g></g>`;
+    return `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)})"><g class="pin${drop ? ' drop' : ''}">
+      <path class="cast" d="M0 0L8 -4.5"/><ellipse class="cast" cx="12.5" cy="-7.5" rx="7" ry="4.6" transform="rotate(-28 12.5 -7.5)"/>
+      <path class="needle" d="M0 0L1.6 -10"/>
+      <circle class="head" cx="2.6" cy="-15.6" r="7.7" fill="${COLORS[i]}"/><circle cx="2.6" cy="-15.6" r="7.7" fill="url(#shine)"/>
+      <text x="2.6" y="-15.4" dy=".35em" fill="${INK[i]}">${i + 1}</text>
+      <ellipse class="spot" cx="-.2" cy="-19.8" rx="2.3" ry="1.3" transform="rotate(-35 -.2 -19.8)"/>
+    </g></g>`;
   }
 
   /* Put each distance next to its pin without covering another pin, another distance or the answer. */
   function placeLabels(items, target) {
     const taken = [[target[0] - 10, target[1] - 10, 20, 20]];
-    for (const it of items) taken.push([it.x - 8, it.y - 21, 16, 21]);
+    for (const it of items) taken.push([it.x - 6, it.y - 24, 17, 24]);
     const over = (a, b) => Math.max(0, Math.min(a[0] + a[2], b[0] + b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[1] + a[3], b[1] + b[3]) - Math.max(a[1], b[1]));
     for (const it of items) {
       const text = it.el.querySelector('text'), rect = it.el.querySelector('rect');
@@ -561,7 +570,7 @@
           <dl>
             <div><dt>Rigtig zone</dt><dd>3 point</dd></div>
             <div><dt>Nabozone</dt><dd>2 point</dd></div>
-            <div><dt>Højst ${WITHIN} km væk</dt><dd>1 point</dd></div>
+            <div><dt>Max ${WITHIN} km væk</dt><dd>1 point</dd></div>
             <div class="extra"><dt>Tættest af alle hold</dt><dd>+1 ekstra</dd></div>
           </dl>
         </div></div>

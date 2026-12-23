@@ -7,7 +7,7 @@ The game has 30 sentences. All have a recording. **Do not open `data/phrases.js`
 ## Play
 
 1. Open `index.html`.
-2. Click "Print kortene" and print one A4 map for each team. Select "Sort-hvid" if the printer has no colour.
+2. Click "Print kortene" and print one map for each team. On this page you select the number of maps, the colours, A4 or A3, the town names and the points.
 3. Connect the PC to the TV with HDMI, and let the TV show the same as the PC.
 4. Press F for full screen.
 
@@ -51,4 +51,4 @@ The map uses these sources:
 
 The zones are the historical herreder. They are calculated from the parishes, so the borders are approximate. `tools/build_map.py` makes `js/map-data.js`.
 
-The fonts are Andika and Kalam, SIL Open Font License.
+The fonts are Andika and Kalam, SIL Open Font License. `tools/make_chalk.py` makes the strokes of the chalk letters in `js/chalk-letters.js` from Kalam.

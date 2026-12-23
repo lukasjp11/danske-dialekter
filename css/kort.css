@@ -1,14 +1,15 @@
 /* The print page. Load it after style.css. */
 
-.badge { background: var(--team); color: var(--on-team); }
-
 /* ---------- The sheet: A4 with a margin of 5 mm ---------- */
 
 .sheet { --map: 196mm; width: 200mm; height: 286mm; display: flex; flex-direction: column; align-items: center; background: #fff; color: var(--ink); }
-.sheet header { display: flex; align-items: center; gap: 4mm; width: 100%; height: 29mm; padding: 0 2mm 2mm; }
-.sheet .badge { width: 18mm; height: 18mm; font-size: 34pt; }
-.sheet header b { flex: 1; min-width: 0; overflow: hidden; font: 400 44pt/1.35 var(--hand); white-space: nowrap; }
-.sheet header > :last-child { color: var(--wood-dark); font: 400 20pt/1.3 var(--hand); white-space: nowrap; }
+.sheet header { width: 100%; height: 29mm; font: 400 44pt/27mm var(--hand); text-align: center; white-space: nowrap; }
+.sheet .points { display: none; }
+.sheet .points b { margin-right: 1.5mm; font: 400 20pt/1 var(--hand); }
+.with-points .sheet { --map: 187mm; }
+.with-points header { height: 24mm; line-height: 24mm; }
+.with-points .points { display: flex; justify-content: space-between; align-items: center; width: 100%; height: 15mm; margin: 0; padding: 0 4mm 2mm; font-size: 13pt; list-style: none; white-space: nowrap; }
+.no-towns .towns { display: none; }
 .sheet .bar { position: relative; z-index: 1; flex: none; width: 200mm; height: 3.6mm; border-radius: 2mm; background: var(--wood-dark); }
 .sheet .map { flex: none; width: var(--map); height: calc(var(--map) * 1.2221); margin: -1mm 0; }
 .sheet footer { display: flex; justify-content: space-between; align-items: center; width: 100%; padding: 3mm 2mm 0; font-size: 10pt; line-height: 1.4; }
@@ -17,8 +18,6 @@
 
 /* Black and white: one grey tone shows the sea, and black lines show the zones. */
 .mono .sheet { color: #000; }
-.mono .badge { background: #fff; color: #000; border: 1mm solid #000; }
-.mono header > :last-child { color: #000; }
 .mono .bar { height: .7mm; border-radius: 0; background: #000; }
 .mono .map { margin: 0; }
 .mono .sea, .mono .inset { fill: #d9d9d9; }
@@ -35,30 +34,39 @@
   .board { left: 44px; top: 36px; width: 890px; height: 810px; }
   .view { width: 850px; height: 770px; }
   .ledge { left: 80px; top: 846px; width: 500px; }
-  .links { left: 966px; top: 806px; width: 220px; }
-  .go { left: 1206px; top: 790px; width: 340px; display: flex; align-items: center; justify-content: center; gap: 14px; }
+  .back { position: absolute; left: 956px; top: 790px; box-sizing: border-box; width: 276px; height: 66px; display: flex; align-items: center; justify-content: center; gap: 10px; border: 4px solid var(--ink); border-radius: 12px; color: var(--ink); font-size: 24px; text-decoration: none; white-space: nowrap; transition: background .2s ease, color .2s ease; }
+  .back svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+  .back:hover { background: var(--ink); color: #fff; }
+  .back:focus-visible { outline: 4px solid var(--yellow); outline-offset: 4px; }
+  .go { left: 1252px; top: 790px; width: 304px; display: flex; align-items: center; justify-content: center; gap: 14px; }
   .go svg { width: 34px; height: 34px; }
-  .seats { top: 190px; gap: 14px; }
-  .ink { position: absolute; left: 60px; bottom: 48px; display: flex; gap: 14px; }
-  .ink label { position: relative; cursor: pointer; }
-  .ink input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
-  .ink span { display: block; padding: 4px 26px; border: 3px solid var(--chalk-line); border-radius: 12px; color: var(--chalk-soft); font-size: 27px; transition: border-color .2s ease, color .2s ease; }
-  .ink label:hover span { border-color: var(--chalk); }
-  .ink :checked + span { border-color: var(--yellow); color: var(--yellow); }
-  .ink :focus-visible + span { outline: 4px solid var(--yellow); outline-offset: 4px; }
+  .choices { position: absolute; left: 60px; right: 60px; top: 200px; display: grid; grid-template-columns: 1fr 400px; gap: 34px 20px; align-items: center; }
+  .choices h2 { margin: 0; color: var(--chalk); font-size: 32px; }
+  .count { display: flex; align-items: center; justify-content: space-between; width: 230px; }
+  .count button { width: 62px; height: 62px; padding: 0; border: 3px solid var(--chalk); border-radius: 50%; background: transparent; color: var(--chalk); font-size: 36px; line-height: 1; cursor: pointer; transition: background .2s ease, color .2s ease; }
+  .count button:hover:enabled { background: var(--chalk); color: var(--board); }
+  .count button:disabled { opacity: .35; cursor: default; }
+  .count output { font: 400 64px/1 var(--hand); }
+  .options { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .options label { position: relative; }
+  .options input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+  .options span { display: block; padding: 6px 0; border: 3px solid var(--chalk-line); border-radius: 12px; color: var(--chalk-soft); font-size: 27px; text-align: center; transition: border-color .2s ease, color .2s ease; }
+  .options label:hover span { border-color: var(--chalk); }
+  .options :checked + span { border-color: var(--yellow); color: var(--yellow); }
+  .options :focus-visible + span { outline: 4px solid var(--yellow); outline-offset: 4px; }
   .pile { position: absolute; left: 1016px; top: 34px; }
-  .sheet { position: absolute; left: 0; top: 0; z-index: calc(10 - var(--below)); transform: translate(calc(var(--below) * 14px), calc(var(--below) * 4px)) rotate(calc(var(--below) * 1.3deg)) scale(.655); transform-origin: 0 0; box-shadow: 0 8px 26px rgb(29 26 20 / .35); cursor: pointer; transition: transform .45s var(--ease); }
+  .sheet { position: absolute; left: 0; top: 0; z-index: calc(10 - var(--below)); transform: translate(calc(var(--below) * 14px), calc(var(--below) * 4px)) rotate(calc(var(--below) * 1.3deg)) scale(.655); transform-origin: 0 0; box-shadow: 0 8px 26px rgb(29 26 20 / .35); }
 }
 
 /* ---------- On paper ---------- */
 
 @media print {
-  @page { size: A4 portrait; margin: 5mm; }
   html, body { background: #fff; }
   #app { position: static; overflow: visible; }
   .stage { position: static; width: auto; height: auto; transform: none; }
   .stage > :not(.pile) { display: none; }
   .sheet { margin: 0 auto; break-after: page; }
   .sheet:last-child { break-after: auto; }
+  .a3 .sheet { zoom: 1.4142; }
   * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
