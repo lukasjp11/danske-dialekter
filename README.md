@@ -1,8 +1,8 @@
 # Danske dialekter
 
-A Danish dialect game for the TV. One person reads a sentence aloud. Each team puts a pin in a printed map of Denmark. The closest pin gets the most points.
+A Danish dialect game for the TV. The TV shows a sentence and plays a short clip of a person who says it. Each team puts a pin in a printed map of Denmark. The closest pin gets the most points.
 
-The game has 30 sentences. **Do not open `data/phrases.js` if you want to play. It contains the answers.**
+The game has 30 sentences. All have a recording. **Do not open `data/phrases.js` if you want to play. It contains the answers.**
 
 ## Play
 
@@ -13,8 +13,12 @@ The game has 30 sentences. **Do not open `data/phrases.js` if you want to play. 
 
 - The right arrow or the space bar goes to the next step.
 - The keys 1 to 4 select a team.
-- The sound of the dialects needs an internet connection.
+- The sound needs an internet connection. If a recording does not load, read the sentence aloud.
 - The game saves itself. Sentences that you have not played come first in the next game.
+
+## Test game
+
+Open `index.html?test` for a short game with 3 sentences: one from Jutland, one from Funen and one from Zealand. These sentences are not in the real game, and the test game does not change a game that you have saved.
 
 ## Points
 
@@ -32,8 +36,7 @@ Zones with a maximum of 5 km of water between them are also neighbours. Some isl
 The sentences, the translations and the recordings come from these sites:
 
 - [Peter Skautrup Centret, Aarhus University](https://jysk.au.dk/samlinger/baandsamling/dialektproever): transcribed recordings from all of Denmark
-- [dialekt.dk, University of Copenhagen](https://dialekt.ku.dk/): articles about the dialects
-- [Trap Danmark, Lex](https://trap.lex.dk/): articles about the dialects in each municipality
+- [dialekt.dk, University of Copenhagen](https://dialekt.ku.dk/dialektkort/): the dialect map, with transcribed recordings
 
 The spelling is simplified: signs for length, stød and nasal vowels are removed. `data/phrases.js` has the source of each sentence.
 

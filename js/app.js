@@ -1,9 +1,11 @@
 (function () {
   'use strict';
 
-  const PHRASES = new Map(window.PHRASES.map((p) => [p.id, p]));
+  // "?test" plays a short game with sentences that are not in the real game.
+  const TRIAL = new URLSearchParams(location.search).has('test');
+  const PHRASES = new Map(window.PHRASES.filter((p) => Boolean(p.test) === TRIAL).map((p) => [p.id, p]));
   const M = window.DKMap;
-  const STORE = 'hvor-snakker-de-saadan';
+  const STORE = `hvor-snakker-de-saadan${TRIAL ? '-test' : ''}`;
   const COLORS = ['#D7263D', '#F5B700', '#1E8E5A', '#7B3FA0'];
   const INK = ['#fff', '#111', '#fff', '#fff'];
   const WITHIN = 75;            // km. A pin this close gives a point, also outside the zones that count.
@@ -28,8 +30,9 @@
 
   const app = document.getElementById('app');
   const sound = new Audio();
-  sound.preload = 'metadata';
+  sound.preload = 'auto';
   let state = load();
+  let started = '';        // The sentence whose clip the family has started.
   let shown = '';          // Which screen is on the board now. A new one gets the animations.
   let changedAt = 0;
   let infoOpen = false;
@@ -114,7 +117,8 @@
       const n = Number(el.dataset.n);
       set({ teams: Array.from({ length: n }, (_, i) => state.teams[i] || `Hold ${i + 1}`) });
     },
-    place() { set({ stage: 'pins', team: 0 }); },
+    listen() { playClip(); },
+    place() { stopSound(); set({ stage: 'pins', team: 0 }); },
     back() { set({ stage: 'phrase' }); },
     team(el) { set({ team: Number(el.dataset.n) }); },
     reveal() {
@@ -151,9 +155,64 @@
   const PAUSE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3.5h5v17H5zM14 3.5h5v17h-5z"/></svg>';
   const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
-  function player(p) {
-    if (!p.fra.lyd) return '';
+  function useSound(p) {
     if (sound.dataset.id !== p.id) { sound.src = p.fra.lyd; sound.dataset.id = p.id; }
+  }
+
+  /* Before the guess only a part of the recording plays. The rest can give the place away. */
+  function clip(p) {
+    useSound(p);
+    const bars = [...p.klip.form].map((n) => `<i style="height:${8 + n * 10}%"></i>`).join('');
+    return `<div class="clip rise" style="--d:.3s"><button type="button" data-action="listen"></button><div class="wave" aria-hidden="true">${bars}</div><p class="silent">Lyden kan ikke hentes. Læs sætningen højt.</p></div>`;
+  }
+
+  function playClip() {
+    const p = phrase(), { fra, til } = p.klip;
+    if (!sound.paused) return sound.pause();
+    if (sound.currentTime < fra || sound.currentTime >= til - 0.05) sound.currentTime = fra;
+    startClip();
+  }
+
+  function startClip() {
+    started = phrase().id;
+    sound.play().catch(updateClip);
+    updateGo();
+    requestAnimationFrame(follow);
+  }
+
+  function seekClip(wave, x) {
+    const { fra, til } = phrase().klip, r = wave.getBoundingClientRect();
+    const part = Math.min(0.98, Math.max(0, (x - r.left) / r.width));
+    sound.currentTime = fra + part * (til - fra);
+    updateClip();
+  }
+
+  function follow() {
+    updateClip();
+    if (!sound.paused && scene() === 'phrase') requestAnimationFrame(follow);
+  }
+
+  function updateClip() {
+    const el = app.querySelector('.view-phrase:not(.leaving) .clip');
+    if (!el) return;
+    const { fra, til } = phrase().klip;
+    if (sound.ended || (!sound.paused && sound.currentTime >= til)) {
+      sound.pause();
+      sound.currentTime = fra;
+    }
+    el.classList.toggle('failed', Boolean(sound.error));
+    const played = (sound.currentTime - fra) / (til - fra);
+    el.querySelectorAll('.wave i').forEach((bar, i, all) => bar.classList.toggle('on', i / all.length < played));
+    const btn = el.firstElementChild;
+    if (btn.dataset.icon !== String(sound.paused)) {
+      btn.dataset.icon = sound.paused;
+      btn.innerHTML = sound.paused ? PLAY : PAUSE;
+      btn.setAttribute('aria-label', sound.paused ? 'Afspil lyden' : 'Pause');
+    }
+  }
+
+  function player(p) {
+    useSound(p);
     return `<div class="player rise" style="--d:.95s"><button type="button" data-action="sound"></button><input type="range" min="0" step="0.1" value="0" aria-label="Sted i optagelsen"><span class="time"></span></div>`;
   }
 
@@ -174,6 +233,7 @@
   function primary() {
     if (state.view === 'start') return ['start', 'Start spillet', true];
     if (state.view === 'end') return ['home', 'Nyt spil', true];
+    if (state.stage === 'phrase' && started !== phrase().id && !sound.error) return ['listen', 'Afspil lyden', true];
     if (state.stage === 'phrase') return ['place', 'Alle nåle er sat', true];
     if (state.stage === 'pins') return ['reveal', 'Vis stedet', Object.keys(pinsOf(phrase().id)).length > 0];
     return ['next', state.pos + 1 < state.order.length ? 'Næste' : 'Vis vinderen', true];
@@ -225,6 +285,7 @@
     const rows = state.teams.map((t, i) => `<div class="seat rise" style="--d:${(0.3 + i * 0.08).toFixed(2)}s">${badge(i, 'big')}<input data-team="${i}" value="${esc(t)}" maxlength="18" autocomplete="off" aria-label="Navn på hold ${i + 1}">${i === n - 1 && n > 2 ? `<button type="button" class="remove" data-action="teams" data-n="${n - 1}" aria-label="Fjern hold ${i + 1}">&#215;</button>` : '<span class="remove"></span>'}</div>`).join('');
     const add = n < 4 ? `<button type="button" class="add rise" style="--d:${(0.3 + n * 0.08).toFixed(2)}s" data-action="teams" data-n="${n + 1}"><span aria-hidden="true">+</span>Tilføj hold</button>` : '';
     return `<h1 class="title"><span class="write" style="--d:.2s">Danske</span> <span class="write" style="--d:.7s">dialekter</span></h1>
+      ${TRIAL ? `<p class="trial rise" style="--d:.9s">Prøvespil med ${PHRASES.size} sætninger</p>` : ''}
       <button type="button" class="info rise" style="--d:.5s" data-action="info" aria-label="Sådan spiller man">i</button>
       <div class="seats">${rows}${add}</div>`;
   }
@@ -232,6 +293,7 @@
   function phraseView(p) {
     return `<p class="counter rise" style="--d:.15s">Sætning ${state.pos + 1} af ${state.order.length}</p>
       <div class="sentence"><h1 class="fit">${written(p.tekst, 0.35, 0.13)}</h1></div>
+      ${clip(p)}
       ${scoreRow()}`;
   }
 
@@ -471,6 +533,13 @@
     drawnPins = {};
   }
 
+  function updateGo() {
+    const [action, text, ready] = primary();
+    go.dataset.action = action;
+    go.textContent = text;
+    go.disabled = !ready;
+  }
+
   function render() {
     const name = scene();
     const key = name === 'start' || name === 'end' ? name : `${name}:${state.pos}`;
@@ -485,12 +554,10 @@
     showView(name, isNew);
     drawMap(name, isNew);
 
-    const [action, text, ready] = primary();
-    go.dataset.action = action;
-    go.textContent = text;
-    go.disabled = !ready;
+    updateGo();
     nav.innerHTML = linksFor(name);
     updatePlayer();
+    updateClip();
     if (again && !isNew) stage.querySelector(again)?.focus({ preventScroll: true });
   }
 
@@ -507,7 +574,7 @@
         <div class="sheet-paper"><div>
           <h2 id="note-title">Sådan spiller man</h2>
           <ol>
-            <li>Én læser sætningen højt</li>
+            <li>Lyt til optagelsen</li>
             <li>Hvert hold sætter en nål på kortet</li>
             <li>Hvert hold får point baseret på dette:</li>
           </ol>
@@ -555,6 +622,25 @@
     set({ pins: { ...state.pins, [id]: pins }, team: missing < 0 ? state.team : missing });
   });
 
+  let dragged = null;
+  document.addEventListener('pointerdown', (e) => {
+    const wave = e.button === 0 && e.target.closest('.view:not(.leaving) .wave');
+    if (!wave) return;
+    e.preventDefault();
+    dragged = wave;
+    wave.setPointerCapture(e.pointerId);
+    seekClip(wave, e.clientX);
+    if (sound.paused) startClip();
+  });
+  document.addEventListener('pointermove', (e) => { if (dragged?.isConnected) seekClip(dragged, e.clientX); });
+  document.addEventListener('pointercancel', () => { dragged = null; });
+  document.addEventListener('pointerup', (e) => {
+    dragged = null;
+    if (!e.target.matches?.('.player input')) return;
+    e.target.blur();   // The space bar and the arrow keys must still control the game.
+    if (sound.paused) sound.play().catch(updatePlayer);
+  });
+
   document.addEventListener('input', (e) => {
     if (e.target.closest('.player')) { sound.currentTime = e.target.value; return updatePlayer(); }
     if (!e.target.matches('[data-team]')) return;
@@ -582,7 +668,7 @@
     }
   });
 
-  for (const type of ['play', 'pause', 'ended', 'timeupdate', 'loadedmetadata', 'error']) sound.addEventListener(type, updatePlayer);
+  for (const type of ['play', 'pause', 'ended', 'timeupdate', 'loadedmetadata', 'error']) sound.addEventListener(type, () => { updatePlayer(); updateClip(); updateGo(); });
 
   function resize() {
     stage.style.setProperty('--scale', Math.min(window.innerWidth / 1600, window.innerHeight / 900));
