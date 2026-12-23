@@ -282,9 +282,12 @@
   function answerView(p) {
     const gained = results(p.id).map((r) => r.points);
     return `<div class="story"><div class="inner">
-        <div><h1><span class="write" style="--d:.45s">${esc(p.sted)}</span></h1><p class="region rise" style="--d:.7s">${esc(p.egn)}</p></div>
-        <div><p class="danish rise" style="--d:.8s">${esc(p.dansk)}</p><p class="orig rise" style="--d:.88s">${esc(p.tekst)}</p></div>
-        <p class="fact rise" style="--d:.92s">${esc(p.fakta)}</p>
+        <div class="place"><h1><span class="write" style="--d:.45s">${esc(p.sted)}</span></h1><p class="region rise" style="--d:.7s">${esc(p.egn)}</p></div>
+        <p class="danish rise" style="--d:.8s">${esc(p.dansk)}</p>
+        <div class="details rise" style="--d:.9s">
+          <div><h2>På dialekt</h2><p class="dialect">${esc(p.tekst)}</p></div>
+          <div><h2>Historien</h2><p>${esc(p.fakta)}</p></div>
+        </div>
         ${player(p, p.form)}
       </div></div>
       ${scoreRow(gained)}`;
