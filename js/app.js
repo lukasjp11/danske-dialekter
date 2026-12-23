@@ -539,7 +539,7 @@
       pins.map((q) => `<line class="ray" data-i="${q.i}" x1="${q.x}" y1="${q.y}" x2="${still ? tx : q.x}" y2="${still ? ty : q.y}"/>`).join('') +
       `<g transform="translate(${tx} ${ty})"><g class="target pop" style="--d:.8s"><circle class="ring" r="10"/><circle class="core" r="4.4"/><circle class="dot" r="1.6"/></g><circle class="pulse" r="9"/></g>` +
       pins.map((q) => marker(q.i, q.x, q.y, false)).join('') +
-      order.map((q, n) => `<g class="distance" data-i="${q.i}" transform="translate(${q.x} ${q.y})"><g class="pop${list[q.i].closest ? ' closest' : ''}" style="--d:${(1.5 + n * 0.25).toFixed(2)}s"><rect height="15" rx="3"/><text>${km(list[q.i].km)}${['', '', ' · nabozone', ' · rigtig zone'][list[q.i].hit]}</text></g></g>`).join('');
+      order.map((q, n) => `<g class="distance" data-i="${q.i}" transform="translate(${q.x} ${q.y})"><g class="pop${list[q.i].closest ? ' closest' : ''}" style="--d:${(1.5 + n * 0.25).toFixed(2)}s"><rect height="15" rx="3"/><text>${km(list[q.i].km)}${['', '', ' · naboområde', ' · rigtigt område'][list[q.i].hit]}</text></g></g>`).join('');
     placeLabels(order.map((q) => ({ x: q.x, y: q.y, el: overlay.querySelector(`.distance[data-i="${q.i}"]`) })), [tx, ty]);
     if (!still) grow(pins.map((q) => ({ el: overlay.querySelector(`.ray[data-i="${q.i}"]`), x1: q.x, y1: q.y, x2: tx, y2: ty })), 950, 700);
     drawnPins = {};
