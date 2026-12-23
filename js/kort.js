@@ -59,7 +59,8 @@
 
   const paper = document.createElement('style');
   document.head.append(paper);
-  function setPaper(size) { paper.textContent = `@page { size: ${size} portrait; margin: 5mm; }`; }
+  // The browser prints the date and the address in the page margin, so the white edge belongs to the sheet.
+  function setPaper(size) { paper.textContent = `@page { size: ${size} portrait; margin: 0; }`; }
 
   function draw() {
     $('.pile').innerHTML = SHEET.repeat(count);
