@@ -6,7 +6,7 @@
   const PRINTER = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 8V3h10v5M7 17H4a1 1 0 0 1-1-1v-6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v6a1 1 0 0 1-1 1h-3M7 14h10v7H7z"/></svg>';
   const ARROW = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4M11 5l-7 7 7 7"/></svg>';
   const MAP = window.DKMap.svg();
-  const POINTS = [['3', 'Rigtig zone'], ['2', 'Nabozone'], ['1', 'Max 75 km væk'], ['+1', 'Tættest af alle hold']];
+  const POINTS = [['3', 'Rigtigt område'], ['2', 'Naboområde'], ['1', 'Max 75 km væk'], ['+1', 'Tættest af alle hold']];
 
   // The first option of each choice is the standard. The other option sets its class on the pile.
   const CHOICES = [
@@ -30,7 +30,7 @@
       <header>Danske dialekter</header>
       <ul class="points">${POINTS.map(([n, text]) => `<li><b>${n}</b>${text}</li>`).join('')}</ul>
       <i class="bar"></i>${MAP}<i class="bar"></i>
-      <footer><span>Zonerne er de gamle herreder, omtrentligt tegnet.</span><span class="km">50 km <i></i></span></footer>
+      <footer><span>Inddelingerne følger cirka de gamle herreder.</span><span class="km">50 km <i></i></span></footer>
     </article>`;
 
   const choice = ([label, name, standard, other]) => `<h2>${label}</h2>

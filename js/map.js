@@ -75,7 +75,7 @@
     return `<circle cx="${t.x}" cy="${t.y}" r="1"/><text x="${t.x + (toLeft ? -2.4 : 2.4)}" y="${t.y + 1.9}"${toLeft ? ' text-anchor="end"' : ''}>${t.navn}</text>`;
   }).join('') + '</g>';
 
-  function svg({ label = 'Kort over Danmark med zoner' } = {}) {
+  function svg({ label = 'Kort over Danmark med områder' } = {}) {
     const parts = zones.map((z, i) => `<path class="zone c${colours[i]}" d="${z.d}"/>`).join('');
     return `<svg class="map" viewBox="0 0 ${width} ${height}" role="img" aria-label="${label}">${base}<g class="zones">${parts}</g>${labels}<g class="overlay"></g></svg>`;
   }

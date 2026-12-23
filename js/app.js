@@ -271,7 +271,7 @@
   function pinsView(p) {
     const pins = pinsOf(p.id);
     const rows = state.teams.map((t, i) => {
-      const where = pins[i] ? M.zoneName(M.zoneAt(pins[i])) || 'Uden for zonerne' : 'Mangler';
+      const where = pins[i] ? M.zoneName(M.zoneAt(pins[i])) || 'Uden for områderne' : 'Mangler';
       return `<button type="button" class="team rise ${i === state.team ? 'active' : ''} ${pins[i] ? '' : 'missing'}" style="--d:${(0.3 + i * 0.08).toFixed(2)}s" data-action="team" data-n="${i}" aria-pressed="${i === state.team}">${badge(i, 'mid')}<span class="text"><span class="name">${esc(t)}</span><span class="where">${esc(where)}</span></span></button>`;
     }).join('');
     return `<div class="ask"><h1 class="fit rise" style="--d:.2s">Hvor satte <em>${esc(state.teams[state.team])}</em> nålen?</h1></div>
@@ -493,7 +493,7 @@
       z.classList.toggle('near', near.includes(i));
     });
     stage.classList.toggle('placing', name === 'pins');
-    map.setAttribute('aria-label', name === 'pins' ? 'Kort over Danmark. Klik for at sætte en nål.' : name === 'answer' ? `Kort over Danmark. Svaret er ${p.sted}.` : 'Kort over Danmark med zoner');
+    map.setAttribute('aria-label', name === 'pins' ? 'Kort over Danmark. Klik for at sætte en nål.' : name === 'answer' ? `Kort over Danmark. Svaret er ${p.sted}.` : 'Kort over Danmark med områder');
 
     if (!p) {
       overlay.innerHTML = '';
@@ -568,8 +568,8 @@
             <li>Hvert hold får point baseret på dette:</li>
           </ol>
           <dl>
-            <div><dt>Rigtig zone</dt><dd>3 point</dd></div>
-            <div><dt>Nabozone</dt><dd>2 point</dd></div>
+            <div><dt>Rigtigt område</dt><dd>3 point</dd></div>
+            <div><dt>Naboområde</dt><dd>2 point</dd></div>
             <div><dt>Max ${WITHIN} km væk</dt><dd>1 point</dd></div>
             <div class="extra"><dt>Tættest af alle hold</dt><dd>+1 ekstra</dd></div>
           </dl>
