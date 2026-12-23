@@ -19,9 +19,9 @@
    */
   const SCENES = {
     start: { board: [44, 36, 890, 810], map: 'side', ledge: [80, 846, 500, 100], go: [1286, 790, 260], links: [976, 806, 290] },
-    phrase: { board: [44, 36, 890, 810], map: 'side', ledge: [80, 846, 500, 100], go: [1186, 790, 360], links: [976, 806, 200] },
+    phrase: { board: [44, 36, 890, 810], map: 'side', ledge: [80, 846, 500, 100], go: [1206, 790, 340], links: [966, 806, 220] },
     pins: { board: [135, 36, 560, 660], map: 'big', ledge: [171, 696, 320, 50], go: [135, 738, 560], links: [135, 834, 560] },
-    answer: { board: [44, 36, 890, 810], map: 'side', ledge: [80, 846, 500, 100], go: [1186, 790, 360], links: [976, 806, 200] },
+    answer: { board: [44, 36, 890, 810], map: 'side', ledge: [80, 846, 500, 100], go: [1206, 790, 340], links: [966, 806, 220] },
     end: { board: [44, 36, 1512, 740], map: 'none', ledge: [80, 776, 500, 100], go: [1196, 802, 360], links: [44, 822, 220] }
   };
   const MAPS = {
@@ -33,7 +33,6 @@
   const sound = new Audio();
   sound.preload = 'auto';
   let state = load();
-  let started = '';        // The sentence whose clip the family has started.
   let shown = '';          // Which screen is on the board now. A new one gets the animations.
   let changedAt = 0;
   let infoOpen = false;
@@ -171,9 +170,7 @@
     const p = phrase(), { fra, til } = p.klip;
     if (!sound.paused) return sound.pause();
     if (sound.currentTime < fra || sound.currentTime >= til - 0.05) sound.currentTime = fra;
-    started = p.id;
     sound.play().catch(updateClip);
-    updateGo();
     requestAnimationFrame(follow);
   }
 
@@ -230,7 +227,6 @@
   function primary() {
     if (state.view === 'start') return ['start', 'Start spillet', true];
     if (state.view === 'end') return ['home', 'Nyt spil', true];
-    if (state.stage === 'phrase' && started !== phrase().id && !sound.error) return ['listen', 'Afspil lyden', true];
     if (state.stage === 'phrase') return ['place', 'Alle nåle er sat', true];
     if (state.stage === 'pins') return ['reveal', 'Vis stedet', Object.keys(pinsOf(phrase().id)).length > 0];
     return ['next', state.pos + 1 < state.order.length ? 'Næste' : 'Vis vinderen', true];
@@ -337,9 +333,9 @@
 
   function linksFor(name) {
     if (name === 'start') return `<a class="link" href="kort.html" target="_blank" rel="noopener">Print kortene</a>${link('fullscreen', 'Fuld skærm')}`;
-    if (name === 'phrase') return link('finish', 'Slut nu');
-    if (name === 'pins') return link('back', 'Tilbage') + link('finish', 'Slut nu');
-    if (name === 'answer') return link('fix', 'Ret nålene') + link('finish', 'Slut nu');
+    if (name === 'phrase') return link('finish', 'Stop spil');
+    if (name === 'pins') return link('back', 'Tilbage') + link('finish', 'Stop spil');
+    if (name === 'answer') return link('fix', 'Ret nålene') + link('finish', 'Stop spil');
     return state.done.length < state.order.length ? link('resume', 'Fortsæt spillet') : '';
   }
 
@@ -535,13 +531,6 @@
     drawnPins = {};
   }
 
-  function updateGo() {
-    const [action, text, ready] = primary();
-    go.dataset.action = action;
-    go.textContent = text;
-    go.disabled = !ready;
-  }
-
   function render() {
     const name = scene();
     const key = name === 'start' || name === 'end' ? name : `${name}:${state.pos}`;
@@ -556,7 +545,10 @@
     showView(name, isNew);
     drawMap(name, isNew);
 
-    updateGo();
+    const [action, text, ready] = primary();
+    go.dataset.action = action;
+    go.textContent = text;
+    go.disabled = !ready;
     nav.innerHTML = linksFor(name);
     updatePlayer();
     updateClip();
@@ -667,7 +659,7 @@
     }
   });
 
-  for (const type of ['play', 'pause', 'ended', 'timeupdate', 'loadedmetadata', 'error']) sound.addEventListener(type, () => { updatePlayer(); updateClip(); updateGo(); });
+  for (const type of ['play', 'pause', 'ended', 'timeupdate', 'loadedmetadata', 'error']) sound.addEventListener(type, () => { updatePlayer(); updateClip(); });
 
   function setVolume(v) {
     // The ear hears equal steps when the amplitude grows faster than the slider.
