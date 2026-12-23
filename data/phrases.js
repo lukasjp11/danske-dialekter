@@ -4,10 +4,10 @@ window.PHRASES = (function () {
   var KU = 'https://dialekt.ku.dk/dialektkort/';
 
   function au(nr) {
-    return { lyd: AU_SOUND + nr + '.mp3', kilde: 'Peter Skautrup Centret, Aarhus Universitet', url: AU + 'samlinger/baandsamling/dialektproever#d' + parseInt(nr, 10) };
+    return { original: AU_SOUND + nr + '.mp3', kilde: 'Peter Skautrup Centret, Aarhus Universitet', url: AU + 'samlinger/baandsamling/dialektproever#d' + parseInt(nr, 10) };
   }
   function ku(navn) {
-    return { lyd: KU + 'files/map-data/audio/lokal/' + navn + '.mp3', kilde: 'dialekt.dk, Københavns Universitet', url: KU };
+    return { original: KU + 'files/map-data/audio/lokal/' + navn + '.mp3', kilde: 'dialekt.dk, Københavns Universitet', url: KU };
   }
 
   // klip is the part of the recording that plays before the guess, in seconds. form is its loudness, 0 to 9.

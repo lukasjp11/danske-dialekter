@@ -8,6 +8,7 @@
   const STORE = `hvor-snakker-de-saadan${TRIAL ? '-test' : ''}`;
   const COLORS = ['#D7263D', '#F5B700', '#1E8E5A', '#7B3FA0'];
   const INK = ['#fff', '#111', '#fff', '#fff'];
+  const VOLUME = 'hvor-snakker-de-saadan-lydstyrke';
   const WITHIN = 75;            // km. A pin this close gives a point, also outside the zones that count.
   const NUMBERS_FROM = 20;      // Points. More chalk marks than this are too small to read.
   const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -156,7 +157,7 @@
   const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
   function useSound(p) {
-    if (sound.dataset.id !== p.id) { sound.src = p.fra.lyd; sound.dataset.id = p.id; }
+    if (sound.dataset.id !== p.id) { sound.src = `lyd/${p.id}.m4a`; sound.dataset.id = p.id; }
   }
 
   /* Before the guess only a part of the recording plays. The rest can give the place away. */
@@ -170,11 +171,7 @@
     const p = phrase(), { fra, til } = p.klip;
     if (!sound.paused) return sound.pause();
     if (sound.currentTime < fra || sound.currentTime >= til - 0.05) sound.currentTime = fra;
-    startClip();
-  }
-
-  function startClip() {
-    started = phrase().id;
+    started = p.id;
     sound.play().catch(updateClip);
     updateGo();
     requestAnimationFrame(follow);
@@ -348,6 +345,10 @@
 
   /* ---------- The stage ---------- */
 
+  function speaker(loud) {
+    return `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 4V5L7 9z"/>${loud ? '<path class="waves" d="M15 9.2a4 4 0 0 1 0 5.6M17.6 6.4a8 8 0 0 1 0 11.2"/>' : ''}</svg>`;
+  }
+
   app.innerHTML = `<div class="stage booting">
     <div class="wall">
       <div class="rod top"></div>
@@ -358,10 +359,11 @@
     <div class="ledge"><i class="chalk white"></i><i class="chalk yellow"></i></div>
     <nav class="links"></nav>
     <button type="button" class="go"></button>
+    <div class="volume">${speaker(true)}<input type="range" min="0" max="1" step="0.01" aria-label="Lydstyrke">${speaker(false)}</div>
   </div>`;
   const stage = app.firstElementChild;
   const $ = (s) => stage.querySelector(s);
-  const wall = $('.wall'), board = $('.board'), ledge = $('.ledge'), nav = $('.links'), go = $('.go');
+  const wall = $('.wall'), board = $('.board'), ledge = $('.ledge'), nav = $('.links'), go = $('.go'), volume = $('.volume input');
   const map = $('.map'), overlay = $('.overlay'), zonePaths = [...map.querySelectorAll('.zone')];
 
   const box = (el, x, y, w, h) => {
@@ -630,15 +632,12 @@
     dragged = wave;
     wave.setPointerCapture(e.pointerId);
     seekClip(wave, e.clientX);
-    if (sound.paused) startClip();
   });
   document.addEventListener('pointermove', (e) => { if (dragged?.isConnected) seekClip(dragged, e.clientX); });
   document.addEventListener('pointercancel', () => { dragged = null; });
   document.addEventListener('pointerup', (e) => {
     dragged = null;
-    if (!e.target.matches?.('.player input')) return;
-    e.target.blur();   // The space bar and the arrow keys must still control the game.
-    if (sound.paused) sound.play().catch(updatePlayer);
+    if (e.target.matches?.('input[type=range]')) e.target.blur();   // The space bar and the arrow keys must still control the game.
   });
 
   document.addEventListener('input', (e) => {
@@ -669,6 +668,24 @@
   });
 
   for (const type of ['play', 'pause', 'ended', 'timeupdate', 'loadedmetadata', 'error']) sound.addEventListener(type, () => { updatePlayer(); updateClip(); updateGo(); });
+
+  function setVolume(v) {
+    // The ear hears equal steps when the amplitude grows faster than the slider.
+    sound.volume = v ** 1.7;
+    volume.value = v;
+    volume.parentElement.style.setProperty('--v', v);
+    try { localStorage.setItem(VOLUME, v); } catch { /* The slider still works, but is not kept. */ }
+  }
+
+  function savedVolume() {
+    try {
+      const v = parseFloat(localStorage.getItem(VOLUME));
+      return v >= 0 && v <= 1 ? v : 0.8;
+    } catch { return 0.8; }
+  }
+
+  volume.addEventListener('input', () => setVolume(Number(volume.value)));
+  setVolume(savedVolume());
 
   function resize() {
     stage.style.setProperty('--scale', Math.min(window.innerWidth / 1600, window.innerHeight / 900));

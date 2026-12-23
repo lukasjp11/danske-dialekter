@@ -13,7 +13,8 @@ The game has 30 sentences. All have a recording. **Do not open `data/phrases.js`
 
 - The right arrow or the space bar goes to the next step.
 - The keys 1 to 4 select a team.
-- The sound needs an internet connection. If a recording does not load, read the sentence aloud.
+- The rail between the board and the map sets the volume.
+- If a recording does not load, read the sentence aloud.
 - The game saves itself. Sentences that you have not played come first in the next game.
 
 ## Test game
@@ -39,6 +40,8 @@ The sentences, the translations and the recordings come from these sites:
 - [dialekt.dk, University of Copenhagen](https://dialekt.ku.dk/dialektkort/): the dialect map, with transcribed recordings
 
 The spelling is simplified: signs for length, stød and nasal vowels are removed. `data/phrases.js` has the source of each sentence.
+
+The two archives own the recordings. The files in `lyd/` are copies with a higher and more equal sound level, made by `tools/make_sounds.py`.
 
 The map uses these sources:
 
