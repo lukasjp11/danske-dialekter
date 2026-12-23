@@ -126,7 +126,7 @@ a.link { font-family: var(--font); }
 .title { position: absolute; left: 56px; right: 110px; top: 40px; color: var(--yellow); font: 400 92px/1.3 var(--hand); white-space: nowrap; }
 .info { position: absolute; right: 32px; top: 32px; width: 56px; height: 56px; padding: 0; border: 3px solid var(--chalk); border-radius: 50%; background: transparent; color: var(--chalk); font: 400 34px/1 var(--hand); transition: background .2s ease, color .2s ease; }
 .info:hover { background: var(--chalk); color: var(--ink); }
-.seats { position: absolute; left: 56px; right: 72px; top: 328px; display: flex; flex-direction: column; gap: 4px; }
+.seats { position: absolute; left: 56px; right: 72px; top: 236px; display: flex; flex-direction: column; gap: 20px; }
 .seat, .add { display: flex; align-items: center; gap: 24px; height: 90px; }
 .seat input { flex: 1; width: 100%; min-width: 0; padding: 0 6px 2px; border: 0; border-bottom: 3px solid var(--chalk-line); border-radius: 0; background: transparent; color: var(--chalk); font: 400 46px/1.4 var(--hand); transition: border-color .2s ease; }
 .seat input:focus { border-color: var(--yellow); outline: none; }
@@ -247,14 +247,18 @@ button.remove:hover { color: var(--yellow); }
 
 .note-layer { position: absolute; inset: 0; z-index: 10; }
 .shade { position: absolute; left: -2000px; right: -2000px; top: -2000px; bottom: -2000px; background: rgb(29 26 20 / .6); animation: fade-in .3s ease both; }
-.note { position: absolute; left: 430px; top: 160px; width: 740px; display: flex; flex-direction: column; align-items: center; }
+.note { position: absolute; left: 430px; top: 92px; width: 740px; display: flex; flex-direction: column; align-items: center; }
 .note .rod { position: relative; width: 740px; transition: none; }
 .sheet-paper { display: grid; grid-template-rows: 1fr; width: 720px; background: var(--paper); animation: unroll .55s var(--ease) both; }
 .sheet-paper > div { min-height: 0; overflow: hidden; }
 .sheet-paper h2 { margin: 34px 56px 22px; font: 400 54px/1.3 var(--hand); }
-.sheet-paper ol { display: flex; flex-direction: column; gap: 18px; margin: 0 56px 40px; counter-reset: rule; font-size: 29px; line-height: 1.45; }
+.sheet-paper ol { display: flex; flex-direction: column; gap: 14px; margin: 0 56px; counter-reset: rule; font-size: 29px; line-height: 1.45; }
 .sheet-paper li { counter-increment: rule; display: flex; gap: 24px; text-wrap: balance; }
 .sheet-paper li::before { content: counter(rule); flex: none; width: 24px; color: var(--wood); font-family: var(--hand); }
+.sheet-paper dl { margin: 16px 56px 40px 104px; font-size: 29px; line-height: 1.45; }
+.sheet-paper dl div { display: flex; justify-content: space-between; padding: 7px 0; }
+.sheet-paper dd { margin: 0; font-weight: 700; }
+.sheet-paper .extra { margin-top: 7px; padding-top: 14px; border-top: 3px solid var(--wood); }
 .close { margin-top: 32px; width: 260px; height: 66px; border: 4px solid var(--ink); border-radius: 12px; background: var(--yellow); font-size: 30px; font-weight: 700; animation: fade-in .3s ease .25s both; }
 .note-layer.closing { pointer-events: none; }
 .note-layer.closing .sheet-paper { animation: unroll .3s var(--ease) reverse both; }

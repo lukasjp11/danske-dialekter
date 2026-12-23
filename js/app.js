@@ -224,7 +224,7 @@
     const n = state.teams.length;
     const rows = state.teams.map((t, i) => `<div class="seat rise" style="--d:${(0.3 + i * 0.08).toFixed(2)}s">${badge(i, 'big')}<input data-team="${i}" value="${esc(t)}" maxlength="18" autocomplete="off" aria-label="Navn på hold ${i + 1}">${i === n - 1 && n > 2 ? `<button type="button" class="remove" data-action="teams" data-n="${n - 1}" aria-label="Fjern hold ${i + 1}">&#215;</button>` : '<span class="remove"></span>'}</div>`).join('');
     const add = n < 4 ? `<button type="button" class="add rise" style="--d:${(0.3 + n * 0.08).toFixed(2)}s" data-action="teams" data-n="${n + 1}"><span aria-hidden="true">+</span>Tilføj hold</button>` : '';
-    return `<h1 class="title"><span class="write" style="--d:.2s">Danske</span><br><span class="write" style="--d:.7s">dialekter</span></h1>
+    return `<h1 class="title"><span class="write" style="--d:.2s">Danske</span> <span class="write" style="--d:.7s">dialekter</span></h1>
       <button type="button" class="info rise" style="--d:.5s" data-action="info" aria-label="Sådan spiller man">i</button>
       <div class="seats">${rows}${add}</div>`;
   }
@@ -507,11 +507,16 @@
         <div class="sheet-paper"><div>
           <h2 id="note-title">Sådan spiller man</h2>
           <ol>
-            <li>Én læser sætningen højt, præcis som der står.</li>
-            <li>Hvert hold sætter en nål i sit kort, der hvor man snakker sådan.</li>
-            <li>Den rigtige zone giver 3 point, en nabozone 2 og inden for ${WITHIN} km 1.</li>
-            <li>Det tætteste hold får 1 point mere.</li>
+            <li>Én læser sætningen højt</li>
+            <li>Hvert hold sætter en nål på kortet</li>
+            <li>Hvert hold får point baseret på dette:</li>
           </ol>
+          <dl>
+            <div><dt>Rigtig zone</dt><dd>3 point</dd></div>
+            <div><dt>Nabozone</dt><dd>2 point</dd></div>
+            <div><dt>Højst ${WITHIN} km væk</dt><dd>1 point</dd></div>
+            <div class="extra"><dt>Tættest af alle hold</dt><dd>+1 ekstra</dd></div>
+          </dl>
         </div></div>
         <div class="rod"></div>
         <button type="button" class="close" data-action="closeInfo">Luk</button>
