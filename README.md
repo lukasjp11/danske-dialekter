@@ -7,7 +7,7 @@ The game has 30 sentences. All have a recording. **Do not open `data/phrases.js`
 ## Play
 
 1. Open `index.html`.
-2. Click "Print kortene" and print one A4 map for each team.
+2. Click "Print kortene" and print one A4 map for each team. Select "Sort-hvid" if the printer has no colour.
 3. Connect the PC to the TV with HDMI, and let the TV show the same as the PC.
 4. Press F for full screen.
 

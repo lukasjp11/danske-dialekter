@@ -18,7 +18,7 @@
    * The blackboard, the wall map and the buttons stay in the page and move between these places.
    */
   const SCENES = {
-    start: { board: [44, 36, 890, 810], map: 'side', ledge: [80, 846, 500, 100], go: [1286, 790, 260], links: [976, 806, 290] },
+    start: { board: [44, 36, 890, 810], map: 'side', ledge: [80, 846, 500, 100], go: [1312, 790, 234], links: [966, 806, 326] },
     phrase: { board: [44, 36, 890, 810], map: 'side', ledge: [80, 846, 500, 100], go: [1206, 790, 340], links: [966, 806, 220] },
     pins: { board: [135, 36, 560, 660], map: 'big', ledge: [171, 696, 320, 50], go: [135, 738, 560], links: [135, 834, 560] },
     answer: { board: [44, 36, 890, 810], map: 'side', ledge: [80, 846, 500, 100], go: [1206, 790, 340], links: [966, 806, 220] },
@@ -117,7 +117,6 @@
       const n = Number(el.dataset.n);
       set({ teams: Array.from({ length: n }, (_, i) => state.teams[i] || `Hold ${i + 1}`) });
     },
-    listen() { playClip(); },
     place() { stopSound(); set({ stage: 'pins', team: 0 }); },
     back() { set({ stage: 'phrase' }); },
     team(el) { set({ team: Number(el.dataset.n) }); },
@@ -137,10 +136,7 @@
     finish() { stopSound(); set({ view: 'end' }); },
     resume() { set({ view: 'play' }); },
     home() { stopSound(); set(fresh(state)); },
-    sound() {
-      if (sound.paused) sound.play().catch(updatePlayer);
-      else sound.pause();
-    },
+    sound() { playSound(); },
     info() { openInfo(); },
     closeInfo() { closeInfo(); },
     fullscreen() {
@@ -153,74 +149,56 @@
 
   const PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.5v17l14-8.5z"/></svg>';
   const PAUSE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3.5h5v17H5zM14 3.5h5v17h-5z"/></svg>';
-  const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
-
-  function useSound(p) {
-    if (sound.dataset.id !== p.id) { sound.src = `lyd/${p.id}.m4a`; sound.dataset.id = p.id; }
-  }
 
   /* Before the guess only a part of the recording plays. The rest can give the place away. */
-  function clip(p) {
-    useSound(p);
-    const bars = [...p.klip.form].map((n) => `<i style="height:${8 + n * 10}%"></i>`).join('');
-    return `<div class="clip rise" style="--d:.3s"><button type="button" data-action="listen"></button><div class="wave" aria-hidden="true">${bars}</div><p class="silent">Lyden kan ikke hentes. Læs sætningen højt.</p></div>`;
+  function range() {
+    const { klip } = phrase();
+    return state.stage === 'phrase' ? [klip.fra, klip.til] : [0, sound.duration || Infinity];
   }
 
-  function playClip() {
-    const p = phrase(), { fra, til } = p.klip;
+  function player(p, form) {
+    if (sound.dataset.id !== p.id) { sound.src = `lyd/${p.id}.m4a`; sound.dataset.id = p.id; }
+    const bars = [...form].map((n) => `<i style="height:${8 + n * 10}%"></i>`).join('');
+    return `<div class="player rise"><button type="button" data-action="sound"></button><div class="wave" aria-hidden="true">${bars}</div><p class="silent">Lyden kan ikke hentes.${state.stage === 'phrase' ? ' Læs sætningen højt.' : ''}</p></div>`;
+  }
+
+  function playSound() {
+    const [from, to] = range();
     if (!sound.paused) return sound.pause();
-    if (sound.currentTime < fra || sound.currentTime >= til - 0.05) sound.currentTime = fra;
-    sound.play().catch(updateClip);
+    if (sound.currentTime < from || sound.currentTime >= to - 0.05) sound.currentTime = from;
+    sound.play().catch(updatePlayer);
     requestAnimationFrame(follow);
   }
 
-  function seekClip(wave, x) {
-    const { fra, til } = phrase().klip, r = wave.getBoundingClientRect();
-    const part = Math.min(0.98, Math.max(0, (x - r.left) / r.width));
-    sound.currentTime = fra + part * (til - fra);
-    updateClip();
+  function seek(wave, x) {
+    const [from, to] = range(), r = wave.getBoundingClientRect();
+    if (to === Infinity) return;
+    sound.currentTime = from + Math.min(0.98, Math.max(0, (x - r.left) / r.width)) * (to - from);
+    updatePlayer();
   }
 
   function follow() {
-    updateClip();
-    if (!sound.paused && scene() === 'phrase') requestAnimationFrame(follow);
-  }
-
-  function updateClip() {
-    const el = app.querySelector('.view-phrase:not(.leaving) .clip');
-    if (!el) return;
-    const { fra, til } = phrase().klip;
-    if (sound.ended || (!sound.paused && sound.currentTime >= til)) {
-      sound.pause();
-      sound.currentTime = fra;
-    }
-    el.classList.toggle('failed', Boolean(sound.error));
-    const played = (sound.currentTime - fra) / (til - fra);
-    el.querySelectorAll('.wave i').forEach((bar, i, all) => bar.classList.toggle('on', i / all.length < played));
-    const btn = el.firstElementChild;
-    if (btn.dataset.icon !== String(sound.paused)) {
-      btn.dataset.icon = sound.paused;
-      btn.innerHTML = sound.paused ? PLAY : PAUSE;
-      btn.setAttribute('aria-label', sound.paused ? 'Afspil lyden' : 'Pause');
-    }
-  }
-
-  function player(p) {
-    useSound(p);
-    return `<div class="player rise" style="--d:.95s"><button type="button" data-action="sound"></button><input type="range" min="0" step="0.1" value="0" aria-label="Sted i optagelsen"><span class="time"></span></div>`;
+    updatePlayer();
+    if (!sound.paused) requestAnimationFrame(follow);
   }
 
   function updatePlayer() {
     const el = app.querySelector('.view:not(.leaving) .player');
     if (!el) return;
-    const [btn, bar, time] = el.children;
-    const total = sound.duration || 0;
-    btn.innerHTML = sound.paused ? PLAY : PAUSE;
-    btn.setAttribute('aria-label', sound.paused ? 'Hør dialekten' : 'Pause');
-    bar.max = total || 1;
-    bar.value = sound.currentTime;
-    bar.style.setProperty('--played', `${total ? sound.currentTime / total * 100 : 0}%`);
-    time.textContent = sound.error ? 'Ingen lyd' : total ? `${clock(sound.currentTime)} / ${clock(total)}` : '';
+    const [from, to] = range();
+    if (sound.ended || (!sound.paused && sound.currentTime >= to)) {
+      sound.pause();
+      sound.currentTime = from;
+    }
+    el.classList.toggle('failed', Boolean(sound.error));
+    const played = (sound.currentTime - from) / (to - from);
+    el.querySelectorAll('.wave i').forEach((bar, i, all) => bar.classList.toggle('on', i / all.length < played));
+    const btn = el.firstElementChild;
+    if (btn.dataset.paused !== String(sound.paused)) {
+      btn.dataset.paused = sound.paused;
+      btn.innerHTML = sound.paused ? PLAY : PAUSE;
+      btn.setAttribute('aria-label', sound.paused ? 'Afspil lyden' : 'Pause');
+    }
   }
 
   /* [action, text, can it be used now] */
@@ -286,7 +264,7 @@
   function phraseView(p) {
     return `<p class="counter rise" style="--d:.15s">${state.pos + 1} af ${state.order.length}</p>
       <div class="sentence"><h1 class="fit">${written(p.tekst, 0.35, 0.13)}</h1></div>
-      ${clip(p)}
+      ${player(p, p.klip.form)}
       ${scoreRow()}`;
   }
 
@@ -307,7 +285,7 @@
         <div><h1><span class="write" style="--d:.45s">${esc(p.sted)}</span></h1><p class="region rise" style="--d:.7s">${esc(p.egn)}</p></div>
         <div><p class="danish rise" style="--d:.8s">${esc(p.dansk)}</p><p class="orig rise" style="--d:.88s">${esc(p.tekst)}</p></div>
         <p class="fact rise" style="--d:.92s">${esc(p.fakta)}</p>
-        ${player(p)}
+        ${player(p, p.form)}
       </div></div>
       ${scoreRow(gained)}`;
   }
@@ -331,8 +309,14 @@
 
   const VIEWS = { start: startView, phrase: () => phraseView(phrase()), pins: () => pinsView(phrase()), answer: () => answerView(phrase()), end: endView };
 
+  const PRINTER = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 8V3h10v5M7 17H4a1 1 0 0 1-1-1v-6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v6a1 1 0 0 1-1 1h-3M7 14h10v7H7z"/></svg>';
+  const CORNERS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg>';
+
   function linksFor(name) {
-    if (name === 'start') return `<a class="link" href="kort.html" target="_blank" rel="noopener">Print kortene</a>${link('fullscreen', 'Fuld skærm')}`;
+    if (name === 'start') {
+      return `<a class="link" href="kort.html${location.search}">${PRINTER}<span>Print kortene</span></a>
+        <button type="button" class="link" data-action="fullscreen">${CORNERS}<span>Fuld skærm</span></button>`;
+    }
     if (name === 'phrase') return link('finish', 'Stop spil');
     if (name === 'pins') return link('back', 'Tilbage') + link('finish', 'Stop spil');
     if (name === 'answer') return link('fix', 'Ret nålene') + link('finish', 'Stop spil');
@@ -551,7 +535,6 @@
     go.disabled = !ready;
     nav.innerHTML = linksFor(name);
     updatePlayer();
-    updateClip();
     if (again && !isNew) stage.querySelector(again)?.focus({ preventScroll: true });
   }
 
@@ -588,12 +571,11 @@
   }
 
   function closeInfo() {
-    const note = $('.note-layer:not(.closing)');
+    const note = $('.note-layer');
     if (!note) return;
     infoOpen = false;
-    note.classList.add('closing');
+    note.remove();
     for (const el of stage.children) el.inert = false;
-    setTimeout(() => note.remove(), calm.matches ? 0 : 340);
     $('.view:not(.leaving) .info')?.focus({ preventScroll: true });
   }
 
@@ -623,9 +605,9 @@
     e.preventDefault();
     dragged = wave;
     wave.setPointerCapture(e.pointerId);
-    seekClip(wave, e.clientX);
+    seek(wave, e.clientX);
   });
-  document.addEventListener('pointermove', (e) => { if (dragged?.isConnected) seekClip(dragged, e.clientX); });
+  document.addEventListener('pointermove', (e) => { if (dragged?.isConnected) seek(dragged, e.clientX); });
   document.addEventListener('pointercancel', () => { dragged = null; });
   document.addEventListener('pointerup', (e) => {
     dragged = null;
@@ -633,7 +615,6 @@
   });
 
   document.addEventListener('input', (e) => {
-    if (e.target.closest('.player')) { sound.currentTime = e.target.value; return updatePlayer(); }
     if (!e.target.matches('[data-team]')) return;
     state.teams[e.target.dataset.team] = e.target.value;
     save();
@@ -659,7 +640,7 @@
     }
   });
 
-  for (const type of ['play', 'pause', 'ended', 'timeupdate', 'loadedmetadata', 'error']) sound.addEventListener(type, () => { updatePlayer(); updateClip(); });
+  for (const type of ['play', 'pause', 'ended', 'timeupdate', 'loadedmetadata', 'error']) sound.addEventListener(type, updatePlayer);
 
   function setVolume(v) {
     // The ear hears equal steps when the amplitude grows faster than the slider.

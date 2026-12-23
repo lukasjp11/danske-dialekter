@@ -6,30 +6,12 @@
 <title>Print kortene</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='5' fill='%238E6136'/%3E%3Crect x='4' y='4' width='24' height='24' fill='%2324473A'/%3E%3Cpath d='M16 25L10 15a7 7 0 1 1 12 0Z' fill='%23F4D35E'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/kort.css">
 </head>
 <body>
-<div class="print-tools">
-  <label>Antal kort <select id="count"><option>2</option><option selected>3</option><option>4</option></select></label>
-  <button type="button" id="print">Print</button>
-  <span>A4, stående, 100 %. Læg kortet på pap, hvis I bruger rigtige nåle.</span>
-</div>
-<div id="sheets"></div>
+<main id="app"></main>
 <script src="js/map-data.js"></script>
 <script src="js/map.js"></script>
-<script>
-const count = document.getElementById('count');
-function draw() {
-  document.getElementById('sheets').innerHTML = Array.from({ length: Number(count.value) }, () =>
-    `<div class="sheet"><div class="sheet-head"><h2>Danske dialekter</h2><div class="line">Hold:</div></div><div class="rod"></div>${window.DKMap.svg()}<div class="rod"></div><div class="sheet-foot"><span>Zonerne er de gamle herreder, omtrentligt tegnet.</span><span class="scale">50 km <i></i></span></div></div>`).join('');
-}
-// The start page has the same number of teams as the last game.
-try {
-  const teams = JSON.parse(localStorage.getItem('hvor-snakker-de-saadan')).teams.length;
-  if (teams >= 2 && teams <= 4) count.value = teams;
-} catch { /* Three maps. */ }
-count.onchange = draw;
-document.getElementById('print').onclick = () => window.print();
-draw();
-</script>
+<script src="js/kort.js"></script>
 </body>
 </html>

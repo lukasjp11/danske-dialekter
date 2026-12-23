@@ -1,0 +1,64 @@
+/* The print page. Load it after style.css. */
+
+.badge { background: var(--team); color: var(--on-team); }
+
+/* ---------- The sheet: A4 with a margin of 5 mm ---------- */
+
+.sheet { --map: 196mm; width: 200mm; height: 286mm; display: flex; flex-direction: column; align-items: center; background: #fff; color: var(--ink); }
+.sheet header { display: flex; align-items: center; gap: 4mm; width: 100%; height: 29mm; padding: 0 2mm 2mm; }
+.sheet .badge { width: 18mm; height: 18mm; font-size: 34pt; }
+.sheet header b { flex: 1; min-width: 0; overflow: hidden; font: 400 44pt/1.35 var(--hand); white-space: nowrap; }
+.sheet header > :last-child { color: var(--wood-dark); font: 400 20pt/1.3 var(--hand); white-space: nowrap; }
+.sheet .bar { position: relative; z-index: 1; flex: none; width: 200mm; height: 3.6mm; border-radius: 2mm; background: var(--wood-dark); }
+.sheet .map { flex: none; width: var(--map); height: calc(var(--map) * 1.2221); margin: -1mm 0; }
+.sheet footer { display: flex; justify-content: space-between; align-items: center; width: 100%; padding: 3mm 2mm 0; font-size: 10pt; line-height: 1.4; }
+.km { display: flex; align-items: center; gap: 2mm; }
+.km i { width: calc(var(--map) * .16342); height: 2mm; border: .4mm solid var(--ink); border-top: 0; }
+
+/* Black and white: one grey tone shows the sea, and black lines show the zones. */
+.mono .sheet { color: #000; }
+.mono .badge { background: #fff; color: #000; border: 1mm solid #000; }
+.mono header > :last-child { color: #000; }
+.mono .bar { height: .7mm; border-radius: 0; background: #000; }
+.mono .map { margin: 0; }
+.mono .sea, .mono .inset { fill: #d9d9d9; }
+.mono .abroad { fill: #f0f0f0; }
+.mono .inset { stroke: #000; }
+.mono .coast { stroke: #000; stroke-width: 1; }
+.mono .zone { fill: #fff; stroke: #000; stroke-width: .5; }
+.mono .towns circle { fill: #000; }
+.mono .towns text { fill: #000; stroke: #fff; }
+
+/* ---------- On the screen ---------- */
+
+@media screen {
+  .board { left: 44px; top: 36px; width: 890px; height: 810px; }
+  .view { width: 850px; height: 770px; }
+  .ledge { left: 80px; top: 846px; width: 500px; }
+  .links { left: 966px; top: 806px; width: 220px; }
+  .go { left: 1206px; top: 790px; width: 340px; display: flex; align-items: center; justify-content: center; gap: 14px; }
+  .go svg { width: 34px; height: 34px; }
+  .seats { top: 190px; gap: 14px; }
+  .ink { position: absolute; left: 60px; bottom: 48px; display: flex; gap: 14px; }
+  .ink label { position: relative; cursor: pointer; }
+  .ink input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+  .ink span { display: block; padding: 4px 26px; border: 3px solid var(--chalk-line); border-radius: 12px; color: var(--chalk-soft); font-size: 27px; transition: border-color .2s ease, color .2s ease; }
+  .ink label:hover span { border-color: var(--chalk); }
+  .ink :checked + span { border-color: var(--yellow); color: var(--yellow); }
+  .ink :focus-visible + span { outline: 4px solid var(--yellow); outline-offset: 4px; }
+  .pile { position: absolute; left: 1016px; top: 34px; }
+  .sheet { position: absolute; left: 0; top: 0; z-index: calc(10 - var(--below)); transform: translate(calc(var(--below) * 14px), calc(var(--below) * 4px)) rotate(calc(var(--below) * 1.3deg)) scale(.655); transform-origin: 0 0; box-shadow: 0 8px 26px rgb(29 26 20 / .35); cursor: pointer; transition: transform .45s var(--ease); }
+}
+
+/* ---------- On paper ---------- */
+
+@media print {
+  @page { size: A4 portrait; margin: 5mm; }
+  html, body { background: #fff; }
+  #app { position: static; overflow: visible; }
+  .stage { position: static; width: auto; height: auto; transform: none; }
+  .stage > :not(.pile) { display: none; }
+  .sheet { margin: 0 auto; break-after: page; }
+  .sheet:last-child { break-after: auto; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
