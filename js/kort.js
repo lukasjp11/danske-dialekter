@@ -37,7 +37,7 @@
       <header>Danske dialekter</header>
       <ul class="points">${points.map(([n, text]) => `<li><b>${n}</b>${text}</li>`).join('')}</ul>
       <i class="bar"></i>${map.svg()}<i class="bar"></i>
-      <footer><span>Sværhed: ${map.name}. Inddelingerne følger cirka de gamle herreder.<small>© EuroGeographics for de administrative grænser</small></span><span class="km">50 km <i></i></span></footer>
+      <footer><span>Sværhedsgrad: ${map.name}. Inddelingerne følger cirka de gamle herreder.<small>© EuroGeographics for de administrative grænser</small></span><span class="km">50 km <i></i></span></footer>
     </article>`;
   }
 
@@ -54,8 +54,8 @@
       <div class="choices">
         <h2>Antal kort</h2>
         <div class="count"><button type="button" data-action="less" aria-label="Færre kort">&#8722;</button><output></output><button type="button" data-action="more" aria-label="Flere kort">+</button></div>
-        <h2>Sværhed</h2>
-        <div class="options three" role="radiogroup" aria-label="Sværhed">${Object.entries(LEVELS).map(([key, { name }]) => `<label><input type="radio" name="level" value="${key}"${key === level ? ' checked' : ''}><span>${name}</span></label>`).join('')}</div>
+        <h2>Sværhedsgrad</h2>
+        <div class="options three" role="radiogroup" aria-label="Sværhedsgrad">${Object.entries(LEVELS).map(([key, { name }]) => `<label><input type="radio" name="level" value="${key}"${key === level ? ' checked' : ''}><span>${name}</span></label>`).join('')}</div>
         ${CHOICES.map(choice).join('')}
       </div>
     </div></div>

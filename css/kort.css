@@ -57,7 +57,7 @@
   .options :checked + span { border-color: var(--yellow); color: var(--yellow); }
   .options :focus-visible + span { outline: 4px solid var(--yellow); outline-offset: 4px; }
   .pile { position: absolute; left: 1016px; top: 34px; }
-  .sheet { position: absolute; left: 0; top: 0; z-index: calc(10 - var(--below)); transform: translate(calc(var(--below) * 14px), calc(var(--below) * 4px)) rotate(calc(var(--below) * 1.3deg)) scale(.655); transform-origin: 0 0; box-shadow: 0 8px 26px rgb(29 26 20 / .35); }
+  .sheet { position: absolute; left: 0; top: 0; z-index: calc(10 - var(--below)); transform: translate(calc(var(--below) * 14px), calc(var(--below) * 4px)) rotate(calc(var(--below) * 1.3deg)) scale(.655); transform-origin: 0 0; outline: 3px solid var(--ink); }
 }
 
 /* ---------- On paper ---------- */

@@ -159,7 +159,7 @@
     </div>`;
   }
 
-  app.innerHTML = '<div class="panel"></div><div class="guess" hidden><button type="button" class="lock" data-action="lock" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path pathLength="1" d="M4.5 13.2l5 5.6L19.8 5.2"/></svg></button></div><p class="offline" role="status" hidden>Forbinder igen …</p>';
+  app.innerHTML = '<div class="panel"></div><div class="ledge" aria-hidden="true"><i></i><i></i><i></i></div><div class="guess" hidden><button type="button" class="lock" data-action="lock" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path pathLength="1" d="M4.5 13.2l5 5.6L19.8 5.2"/></svg></button></div><p class="offline" role="status" hidden>Forbinder igen …</p>';
   const panel = app.querySelector('.panel'), board = app.querySelector('.guess'), lock = app.querySelector('.lock'), offline = app.querySelector('.offline');
 
   function render() {
@@ -169,6 +169,7 @@
     panel.hidden = guessing;
     panel.style.display = guessing ? 'none' : '';
     board.hidden = !guessing;
+    app.classList.toggle('framed', !guessing && view !== 'answer');
     if (me) window.Room.keepAwake(true);
     if (guessing) {
       shown = view;

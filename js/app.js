@@ -20,12 +20,12 @@
    * The blackboard, the wall map and the buttons stay in the page and move between these places.
    */
   const SCENES = {
-    start: { board: [44, 36, 890, 810], map: 'side', ledge: [80, 846, 500, 100], go: [1312, 790, 234], links: [966, 806, 326] },
-    teams: { board: [44, 36, 890, 810], map: 'side', ledge: [80, 846, 500, 100], go: [1312, 790, 234], links: [966, 806, 326] },
-    lobby: { board: [44, 36, 890, 810], map: 'none', ledge: [80, 846, 500, 100], go: [1312, 790, 234], links: [966, 806, 326] },
-    phrase: { board: [44, 36, 890, 810], map: 'side', ledge: [80, 846, 500, 100], go: [1206, 790, 340], links: [966, 806, 220] },
+    start: { board: [44, 36, 890, 810], map: 'side', ledge: [80, 846, 500, 100], go: [1312, 790, 234], links: [946, 806, 356] },
+    teams: { board: [44, 36, 890, 810], map: 'side', ledge: [80, 846, 500, 100], go: [1312, 790, 234], links: [946, 806, 356] },
+    lobby: { board: [44, 36, 890, 810], map: 'none', ledge: [80, 846, 500, 100], go: [1312, 790, 234], links: [946, 806, 356] },
+    phrase: { board: [44, 36, 890, 810], map: 'side', ledge: [80, 846, 500, 100], go: [1250, 790, 296], links: [950, 806, 290] },
     pins: { board: [135, 36, 560, 660], map: 'big', ledge: [171, 696, 320, 50], go: [135, 738, 560], links: [135, 834, 560] },
-    answer: { board: [44, 36, 890, 810], map: 'side', ledge: [80, 846, 500, 100], go: [1206, 790, 340], links: [966, 806, 220] },
+    answer: { board: [44, 36, 890, 810], map: 'side', ledge: [80, 846, 500, 100], go: [1250, 790, 296], links: [950, 806, 290] },
     end: { board: [44, 36, 1512, 740], map: 'none', ledge: [80, 776, 500, 100], go: [1196, 802, 360], links: [44, 822, 220] }
   };
   const MAPS = {
@@ -301,7 +301,7 @@
       <button type="button" class="info rise" style="--d:.5s" data-action="info" aria-label="Sådan spiller man">i</button>
       ${TRIAL ? `<p class="trial rise" style="--d:.5s">Prøvespil med ${PHRASES.size} sætninger</p>` : `<div class="packs rise" style="--d:.5s" role="group" aria-label="Sæt">${packs}</div>`}
       <div class="setup large">
-        <h2 class="rise" style="--d:.6s">Sværhed</h2><div class="rise" style="--d:.6s">${options('level', 'Sværhed', Object.entries(LEVELS).map(([key, { name }]) => [key, name]), state.level)}</div>
+        <h2 class="rise" style="--d:.6s">Sværhedsgrad</h2><div class="rise" style="--d:.6s">${options('level', 'Sværhedsgrad', Object.entries(LEVELS).map(([key, { name }]) => [key, name]), state.level)}</div>
       </div>`;
   }
 
@@ -324,8 +324,10 @@
   const isOnline = (p) => Boolean(inRoster(p)?.online);
 
   /* Who has locked the pin. The board does not show where the pins are. */
+  const TICK = '<svg class="tick" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 13.2l5 5.6L19.8 5.2"/></svg>';
+
   function readyList() {
-    return state.players.map((p, i) => `<div class="score${inRoster(p)?.locked ? '' : ' waiting'}">${badge(i)}<span class="name">${esc(p.name)}</span></div>`).join('');
+    return state.players.map((p, i) => `<div class="score${inRoster(p)?.locked ? '' : ' waiting'}">${badge(i)}<span class="name">${esc(p.name)}</span>${TICK}</div>`).join('');
   }
 
   function teamsView() {
