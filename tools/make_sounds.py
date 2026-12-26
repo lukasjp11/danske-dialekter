@@ -1,8 +1,8 @@
-"""Makes lyd/<id>.m4a: the recordings at one speech level, so the TV plays them loud enough.
+"""Makes public/lyd/<id>.m4a: the recordings at one speech level, so the TV plays them loud enough.
 
 Run on a Mac (it uses afconvert): uv run --with numpy python tools/make_sounds.py <directory for the originals>
-It makes only the files that are not in lyd/. It also prints "form", the loudness that the game draws, for each new file.
-The length does not change, so the times of "klip" in data/phrases.js are correct for the originals and the copies.
+It makes only the files that are not in public/lyd/. It also prints "form", the loudness that the game draws, for each new file.
+The length does not change, so the times of "klip" in public/data/phrases.js are correct for the originals and the copies.
 """
 import json, os, subprocess, sys, tempfile, wave
 from concurrent.futures import ProcessPoolExecutor
@@ -57,15 +57,15 @@ def make(job):
             w.setsampwidth(2)
             w.setframerate(RATE)
             w.writeframes((x * 32767).astype('<i2').tobytes())
-        subprocess.run(['afconvert', '-f', 'm4af', '-d', 'aac', '-b', '64000', loud, os.path.join(ROOT, 'lyd', name + '.m4a')], check=True)
+        subprocess.run(['afconvert', '-f', 'm4af', '-d', 'aac', '-b', '64000', loud, os.path.join(ROOT, 'public', 'lyd', name + '.m4a')], check=True)
     return name, before, level(x), shape(x[int(start * RATE):int(stop * RATE)]), shape(x)
 
 
 if __name__ == '__main__':
     cache = sys.argv[1]
     os.makedirs(cache, exist_ok=True)
-    os.makedirs(os.path.join(ROOT, 'lyd'), exist_ok=True)
-    phrases = json.loads(subprocess.run(['node', '-e', READ, os.path.join(ROOT, 'data', 'phrases.js')], capture_output=True, text=True, check=True).stdout)
+    os.makedirs(os.path.join(ROOT, 'public', 'lyd'), exist_ok=True)
+    phrases = json.loads(subprocess.run(['node', '-e', READ, os.path.join(ROOT, 'public', 'data', 'phrases.js')], capture_output=True, text=True, check=True).stdout)
     with ProcessPoolExecutor(6) as pool:
-        for name, before, after, clip, full in pool.map(make, [(*p, cache) for p in phrases if not os.path.exists(os.path.join(ROOT, 'lyd', p[0] + '.m4a'))]):
+        for name, before, after, clip, full in pool.map(make, [(*p, cache) for p in phrases if not os.path.exists(os.path.join(ROOT, 'public', 'lyd', p[0] + '.m4a'))]):
             print(f"{name:14} {before:6.1f} -> {after:6.1f} dB  klip '{clip}'  form '{full}'")

@@ -1,8 +1,8 @@
-# Danske dialekter
+# Dialektspillet
 
 A Danish dialect game for the TV. The TV plays a short clip of a person who speaks a dialect. The players use their phones to put a pin in a map of Denmark, where they think the person comes from. The closest pin gets the most points.
 
-**[Play the game](https://danske-dialekter.danske-dialekter.workers.dev)** (in Danish, for 1 to 12 players)
+**[Play the game](https://dialektspillet.pages.dev)** (in Danish, for 1 to 12 players)
 
 ![The TV shows a sentence in dialect, and the phone shows a map with a pin](.github/images/question.webp)
 
@@ -10,11 +10,11 @@ A Danish dialect game for the TV. The TV plays a short clip of a person who spea
 
 I made the game for fun. It is free, it has no ads, and I do not earn money from it.
 
-The game has 4 sets with 10 clips each. **Do not open `data/phrases.js` if you want to play. It contains the answers.** The pictures are from the test game.
+The game has 4 sets with 10 clips each. **Do not open `public/data/phrases.js` if you want to play. It contains the answers.** The pictures are from the test game.
 
 ## Play
 
-1. Open [the game](https://danske-dialekter.danske-dialekter.workers.dev) on a PC and connect it to the TV with HDMI. Let the TV show the same as the PC.
+1. Open [the game](https://dialektspillet.pages.dev) on a PC and connect it to the TV with HDMI. Let the TV show the same as the PC.
 2. Press F for full screen.
 3. Select a set and a level, and click "Videre".
 4. Scan the QR code with each phone, or go to the address on the screen and write the four letters. There is space for 12 players.
@@ -65,7 +65,7 @@ Areas with a maximum of 5 km of water between them are also neighbours. Some isl
 
 ## Run it on your computer
 
-`index.html` works directly from the folder, but only with printed maps. The phones need the server, which runs on Cloudflare Workers:
+`public/index.html` works directly from the folder, but only with printed maps. The phones need the server, which runs on Cloudflare Workers:
 
 ```
 npm install
@@ -74,24 +74,26 @@ npm run dev -- --ip 0.0.0.0
 
 Open the game with the IP address of the computer, and not with `localhost`. Then a phone on the same Wi-Fi can scan the code.
 
+`npm run deploy` publishes two things with the same files: the Worker, which has the rooms, and the Pages site with the short address, which uses the rooms of the Worker.
+
 `npm test` checks the packs, the rooms and a full game with a TV and phones. It needs Chrome.
 
 | Part | Files |
 |---|---|
-| The TV | `index.html`, `js/app.js`, `css/style.css` |
-| The phone | `deltag.html`, `js/deltag.js`, `css/deltag.css` |
-| The rooms | `server/index.js`, `js/room.js` |
-| The points | `js/rules.js` |
-| The map and the pins | `js/map.js`, `js/pins.js` |
+| The TV | `public/index.html`, `public/js/app.js`, `public/css/style.css` |
+| The phone | `public/deltag.html`, `public/js/deltag.js`, `public/css/deltag.css` |
+| The rooms | `server/`, `pages/`, `public/js/room.js` |
+| The points | `public/js/rules.js` |
+| The map and the pins | `public/js/map.js`, `public/js/pins.js` |
 
 The TV owns the game and counts the points. A room only sends messages between the TV and the phones, and it deletes itself after 6 hours without a new screen. The phones get the other pins and the answer when the TV shows them.
 
 ## Packs, clips and map
 
-- `data/phrases.js` has the clips. A clip has a place (`lon`, `lat`) or an area (`omraade`) as its answer.
-- `data/packs.js` has the packs. The game shows each pack as a "Sæt". To add a pack, add a list of 10 clip ids.
+- `public/data/phrases.js` has the clips. A clip has a place (`lon`, `lat`) or an area (`omraade`) as its answer.
+- `public/data/packs.js` has the packs. The game shows each pack as a "Sæt". To add a pack, add a list of 10 clip ids.
 - `tools/make_sounds.py` makes the sound file of each new clip.
-- `tools/build_map.py` makes `js/map-data.js`. `tools/areas.csv` puts the historical herreder of Svær together to the areas of Normal and Let.
+- `tools/build_map.py` makes `public/js/map-data.js`. `tools/areas.csv` puts the historical herreder of Svær together to the areas of Normal and Let.
 - A clip with `tjek: true` is a clip that nobody has listened to.
 
 ## Sources and licence

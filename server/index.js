@@ -1,4 +1,5 @@
 import { DurableObject } from 'cloudflare:workers';
+import { enter } from './enter.js';
 
 const HOUR = 60 * 60 * 1000;
 const MOST_PLAYERS = 12;
@@ -156,14 +157,4 @@ export class Room extends DurableObject {
   }
 }
 
-export default {
-  async fetch(request, env) {
-    const url = new URL(request.url);
-    const code = /^\/rum\/([A-Z]{4})$/.exec(url.pathname)?.[1];
-    if (!code) return new Response('Not found', { status: 404 });
-    if (request.headers.get('Upgrade') !== 'websocket') return new Response('A room needs a WebSocket', { status: 426 });
-    const origin = request.headers.get('Origin');
-    if (origin && new URL(origin).host !== url.host) return new Response('Wrong origin', { status: 403 });
-    return env.ROOMS.get(env.ROOMS.idFromName(code)).fetch(request);
-  }
-};
+export default { fetch: enter };

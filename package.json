@@ -1,10 +1,10 @@
 {
-  "name": "danske-dialekter",
+  "name": "dialektspillet",
   "private": true,
   "scripts": {
     "dev": "wrangler dev",
     "test": "node --test tests/*.test.mjs",
-    "deploy": "wrangler deploy"
+    "deploy": "wrangler deploy && wrangler pages deploy --cwd pages --branch main"
   },
   "devDependencies": {
     "wrangler": "4.177.0"

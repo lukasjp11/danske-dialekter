@@ -1,6 +1,6 @@
 # Contributing
 
-Bugs, ideas and corrections are welcome. [Open an issue](https://github.com/lukasjp11/danske-dialekter/issues/new/choose) first if the change is large.
+Bugs, ideas and corrections are welcome. [Open an issue](https://github.com/lukasjp11/dialektspillet/issues/new/choose) first if the change is large.
 
 **No spoilers, please.** Do not write the answer of a clip in the title of an issue or a pull request. Many of the people who read them also play the game.
 
@@ -21,7 +21,7 @@ There is no build step and no framework. `index.html?test` opens a short test ga
 - Run `npm test`.
 - Look at your change on a TV or a wide window, and on a phone.
 - Keep the text in the game in Danish, and keep it short.
-- Do not edit `js/map-data.js` or `js/chalk-letters.js`. The scripts in `tools/` make them.
+- Do not edit `public/js/map-data.js` or `public/js/chalk-letters.js`. The scripts in `tools/` make them.
 
 ## Add a recording
 
@@ -29,6 +29,6 @@ There is no build step and no framework. `index.html?test` opens a short test ga
 - The place must be known. If only the part of the country is known, use an area as the answer.
 - The clip must not say the name of the place.
 
-Clips are in `data/phrases.js`, and packs are in `data/packs.js`. A pack always has 10 clips. The [README](README.md#packs-clips-and-map) tells you more.
+Clips are in `public/data/phrases.js`, and packs are in `public/data/packs.js`. A pack always has 10 clips. The [README](README.md#packs-clips-and-map) tells you more.
 
 Your code gets the [MIT licence](LICENSE). Recordings keep the terms of their owner. Add them to [CREDITS.md](CREDITS.md).

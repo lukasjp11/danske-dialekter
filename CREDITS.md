@@ -4,14 +4,14 @@ The [MIT licence](LICENSE) is for the code only. The recordings, the texts, the 
 
 | What | Files | Owner | Terms |
 |---|---|---|---|
-| Recordings | `lyd/` | Peter Skautrup Centret and dialekt.dk | Owned by the archives. Not under the MIT licence |
-| Sentences and translations | `data/phrases.js` | Peter Skautrup Centret and dialekt.dk | Owned by the archives. Not under the MIT licence |
-| Coast | `js/map-data.js` | EuroGeographics, from Eurostat GISCO | Not for commercial use. The copyright notice must be visible |
-| Parishes in each herred | `tools/sogne.csv`, `js/map-data.js` | Danish Wikipedia | CC BY-SA |
-| Positions of the parishes | `tools/sogne.csv`, `js/map-data.js` | Wikidata | CC0 |
-| QR code library | `js/vendor/qrcode.js` | Kazuhiko Arase | MIT |
-| Andika font | `fonts/andika-*` | SIL International | SIL Open Font License |
-| Kalam font | `fonts/kalam-*`, `js/chalk-letters.js` | Indian Type Foundry | SIL Open Font License |
+| Recordings | `public/lyd/` | Peter Skautrup Centret and dialekt.dk | Owned by the archives. Not under the MIT licence |
+| Sentences and translations | `public/data/phrases.js` | Peter Skautrup Centret and dialekt.dk | Owned by the archives. Not under the MIT licence |
+| Coast | `public/js/map-data.js` | EuroGeographics, from Eurostat GISCO | Not for commercial use. The copyright notice must be visible |
+| Parishes in each herred | `tools/sogne.csv`, `public/js/map-data.js` | Danish Wikipedia | CC BY-SA |
+| Positions of the parishes | `tools/sogne.csv`, `public/js/map-data.js` | Wikidata | CC0 |
+| QR code library | `public/js/vendor/qrcode.js` | Kazuhiko Arase | MIT |
+| Andika font | `public/fonts/andika-*` | SIL International | SIL Open Font License |
+| Kalam font | `public/fonts/kalam-*`, `public/js/chalk-letters.js` | Indian Type Foundry | SIL Open Font License |
 
 ## The recordings
 
@@ -20,11 +20,11 @@ The recordings and their texts come from two archives:
 - [Peter Skautrup Centret, Aarhus University](https://jysk.au.dk/samlinger/baandsamling/dialektproever): transcribed recordings from all of Denmark
 - [dialekt.dk, University of Copenhagen](https://dialekt.ku.dk/dialektkort/): the dialect map, with transcribed recordings
 
-The archives own them. They have not approved this game, and they have no part in it. The files in `lyd/` are copies with a higher and more equal sound level. The spelling is simplified: signs for length, stød and nasal vowels are removed. `data/phrases.js` has the source of each clip, and the game shows the source with each answer.
+The archives own them. They have not approved this game, and they have no part in it. The files in `public/lyd/` are copies with a higher and more equal sound level. The spelling is simplified: signs for length, stød and nasal vowels are removed. `public/data/phrases.js` has the source of each clip, and the game shows the source with each answer.
 
 If you want to use the recordings in your own project, ask the archives.
 
-**Do you own a recording, or do you know a person in one?** If you want me to remove it, [open an issue](https://github.com/lukasjp11/danske-dialekter/issues/new/choose) and I will remove it.
+**Do you own a recording, or do you know a person in one?** If you want me to remove it, [open an issue](https://github.com/lukasjp11/dialektspillet/issues/new/choose) and I will remove it.
 
 ## The map
 

@@ -1,0 +1,8 @@
+{
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  "name": "dialektspillet",
+  "pages_build_output_dir": "../public",
+  "compatibility_date": "2026-12-01",
+  // Pages cannot have its own rooms, so it uses the rooms of the Worker.
+  "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "Room", "script_name": "danske-dialekter" }] }
+}

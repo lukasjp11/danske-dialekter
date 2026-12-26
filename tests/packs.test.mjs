@@ -5,7 +5,7 @@ import { createRequire } from 'node:module';
 
 globalThis.window = {};
 const require = createRequire(import.meta.url);
-for (const file of ['js/map-data.js', 'data/phrases.js', 'data/packs.js']) require(`../${file}`);
+for (const file of ['js/map-data.js', 'data/phrases.js', 'data/packs.js']) require(`../public/${file}`);
 const { MAP, PHRASES, PACKS } = window;
 const clips = new Map(PHRASES.map((p) => [p.id, p]));
 
@@ -27,7 +27,7 @@ test('each clip is complete', () => {
     const nr = `clip ${i + 1}`;
     for (const key of ['sted', 'egn', 'tekst', 'dansk', 'fakta']) assert.ok(p[key], `${nr}: ${key}`);
     assert.ok(p.fra.kilde && p.fra.url, `${nr}: source`);
-    assert.ok(existsSync(new URL(`../lyd/${p.id}.m4a`, import.meta.url)), `${nr}: sound file`);
+    assert.ok(existsSync(new URL(`../public/lyd/${p.id}.m4a`, import.meta.url)), `${nr}: sound file`);
     assert.ok(p.klip.til - p.klip.fra >= 8 && p.klip.til - p.klip.fra <= 20, `${nr}: length`);
     assert.match(p.klip.form + p.form, /^\d{128}$/, `${nr}: wave`);
     if (p.omraade) assert.ok(p.omraade.length && p.omraade.every((name) => areas.has(name)), `${nr}: area`);

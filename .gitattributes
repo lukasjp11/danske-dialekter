@@ -1,2 +1,2 @@
 # The answers are in this file. Without a text diff, a commit does not show them.
-data/phrases.js -diff
+public/data/phrases.js -diff

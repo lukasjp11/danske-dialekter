@@ -297,7 +297,7 @@
       const played = state.played.includes(i);
       return `<button type="button"${played ? ' class="played"' : ''} data-action="pack" data-n="${i}" aria-pressed="${i === state.pack}" aria-label="Sæt ${i + 1}, ${ids.length} klip${played ? ', spillet' : ''}">Sæt<b>${i + 1}</b><span class="clips">${'<i></i>'.repeat(ids.length)}</span></button>`;
     }).join('');
-    return `<h1 class="title"><span class="write" style="--d:.2s">Danske</span> <span class="write" style="--d:.7s">dialekter</span></h1>
+    return `<h1 class="title"><span class="write" style="--d:.2s">Dialektspillet</span></h1>
       <button type="button" class="info rise" style="--d:.5s" data-action="info" aria-label="Sådan spiller man">i</button>
       ${TRIAL ? `<p class="trial rise" style="--d:.5s">Prøvespil med ${PHRASES.size} sætninger</p>` : `<div class="packs rise" style="--d:.5s" role="group" aria-label="Sæt">${packs}</div>`}
       <div class="setup large">
