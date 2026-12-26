@@ -115,6 +115,25 @@ test('12 players, not 13', async () => {
   assert.equal((await late.until((m) => m.full)).me, undefined);
 });
 
+test('a player starts again only when the game has ended', async () => {
+  const tv = await connect('KKKK', 'host', 'tv');
+  await tv.until((m) => m.t === 'players');
+  const [ida, stranger] = [await join2('KKKK', 'Ida', 2), await connect('KKKK', 'player', 'x')];
+  await stranger.until((m) => m.t === 'room');
+  let asked = 0;
+  tv.ws.addEventListener('message', (e) => { if (JSON.parse(e.data).t === 'again') asked += 1; });
+  tv.say(guess('1'));
+  await ida.until((m) => m.screen?.round === '1');
+  ida.say({ t: 'again' });
+  tv.say({ t: 'show', screen: { phase: 'end', rows: [] } });
+  await ida.until((m) => m.screen?.phase === 'end');
+  assert.equal(asked, 0);
+  stranger.say({ t: 'again' });
+  ida.say({ t: 'again' });
+  await tv.until((m) => m.t === 'again');
+  assert.equal(asked, 1);
+});
+
 test('the TV removes a player and closes the room', async () => {
   const tv = await connect('FFFF', 'host', 'tv');
   await tv.until((m) => m.t === 'players');

@@ -96,11 +96,8 @@ button { cursor: pointer; }
 .towns, .overlay { pointer-events: none; }
 .towns circle { fill: var(--ink); }
 .towns text { font: 400 5.6px Helvetica, Arial, sans-serif; fill: var(--ink); paint-order: stroke; stroke: #FFFDF4; stroke-width: 1.3px; stroke-linejoin: round; }
-.pin .cast { fill: #1D1A14; opacity: .28; }
-.pin path.cast { stroke: #1D1A14; stroke-width: 1.3; stroke-linecap: round; }
-.pin .needle { stroke: #596066; stroke-width: 1.8; stroke-linecap: round; }
-.pin .head { stroke: rgb(20 16 10 / .55); stroke-width: .6; }
-.pin .spot { fill: #fff; opacity: .75; }
+.pin .needle { stroke: var(--ink); stroke-width: 1.8; stroke-linecap: round; }
+.pin .head { stroke: var(--ink); stroke-width: 1; }
 .pin text { font: 900 9px Helvetica, Arial, sans-serif; text-anchor: middle; }
 .ray { stroke: var(--ink); stroke-width: 1.3; stroke-dasharray: 4 2.6; }
 .distance rect { fill: #fff; stroke: var(--ink); stroke-width: .8; }

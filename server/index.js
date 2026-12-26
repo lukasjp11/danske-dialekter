@@ -12,7 +12,7 @@ const KEY = /^[\w-]{16,64}$/;
  * The room keeps the last screen, the players and their pins, so each side can lose the connection and come back.
  *
  * TV:    hello {role: 'host', key}, show {screen}, remove {id}, close
- * Phone: hello {role: 'player', key}, join {name, color}, pin {round, at}, lock {round, on}
+ * Phone: hello {role: 'player', key}, join {name, color}, pin {round, at}, lock {round, on}, again
  */
 export class Room extends DurableObject {
   constructor(ctx, env) {
@@ -91,6 +91,9 @@ export class Room extends DurableObject {
       const free = [message.color, ...Array(COLORS).keys()].find((c) => Number.isInteger(c) && c >= 0 && c < COLORS && !used.includes(c));
       if (me) Object.assign(me, { name, color: free });
       else room.players.push({ id: crypto.randomUUID().slice(0, 8), key, name, color: free, pin: null, locked: false });
+    } else if (message.t === 'again') {
+      if (me && room.screen.phase === 'end') for (const { ws } of this.sockets('host')) this.send(ws, { t: 'again' });
+      return;
     } else {
       if (!me || room.screen.phase !== 'guess' || message.round !== room.screen.round) return this.tellAll();
       if (message.t === 'pin' && !me.locked) {

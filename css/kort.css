@@ -13,6 +13,7 @@
 .sheet .bar { position: relative; z-index: 1; flex: none; width: 200mm; height: 3.6mm; border-radius: 2mm; background: var(--wood-dark); }
 .sheet .map { flex: none; width: var(--map); height: calc(var(--map) * 1.2221); margin: -1mm 0; }
 .sheet footer { display: flex; justify-content: space-between; align-items: center; width: 100%; padding: 3mm 2mm 0; font-size: 10pt; line-height: 1.4; }
+.sheet footer small { display: block; font-size: 7pt; }
 .km { display: flex; align-items: center; gap: 2mm; }
 .km i { width: calc(var(--map) * .16342); height: 2mm; border: .4mm solid var(--ink); border-top: 0; }
 

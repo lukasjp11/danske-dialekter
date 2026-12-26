@@ -2,7 +2,7 @@
   'use strict';
 
   const { project, unproject, width: WIDTH, height: HEIGHT } = window.DKMap;
-  const { COLORS, INK, SHINE, esc, initial, marker } = window.Pins;
+  const { COLORS, INK, esc, initial, marker } = window.Pins;
   const STORE = 'danske-dialekter-telefon';
   const CODE = /^[A-Z]{4}$/;
   const FINGER = 34;         // px. The tip of a pin that you drag is this far above the finger.
@@ -117,13 +117,13 @@
     return `<form class="sheet" data-form="join">
       <h1>Danske dialekter</h1>
       ${known ? `<p class="room">Spil <b>${code}</b></p>` : `<label for="code">Koden på skærmen</label>
-      <input class="code" type="text" id="code" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" value="${code}">`}
+      <input class="code" type="text" id="code" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="4 bogstaver" value="${code}">`}
       ${known ? `<label for="name">Hvad hedder du?</label>
-      <input type="text" id="name" maxlength="14" autocomplete="off" spellcheck="false" value="${esc(form.name)}">
+      <input type="text" id="name" maxlength="14" autocomplete="off" spellcheck="false" placeholder="Skriv dit navn" value="${esc(form.name)}">
       <fieldset class="pick"><legend>Vælg din nål</legend><div class="heads">${COLORS.map((_, i) => `<button type="button" style="${style(i)}" data-action="color" data-n="${i}" aria-label="Farve ${i + 1}" aria-pressed="${i === form.color}"${used.includes(i) ? ' disabled' : ''}></button>`).join('')}</div></fieldset>` : ''}
       <p class="error" role="alert">${esc(form.error)}</p>
       <div class="push"></div>
-      ${known ? `<button class="button"${form.name.trim() ? '' : ' disabled'}>${me ? 'Gem' : 'Deltag'}</button><button type="button" class="link" data-action="leave">Et andet spil</button>` : '<a class="link" href="index.html?tv">Vis den store skærm her</a>'}
+      ${known ? `<button class="button"${form.name.trim() ? '' : ' disabled'}>${me ? 'Gem' : 'Deltag'}</button><button type="button" class="link" data-action="leave">Et andet spil</button>` : '<a class="link" href="index.html?tv">Vær vært for et spil</a>'}
     </form>`;
   }
 
@@ -131,8 +131,8 @@
     return `<div class="sheet">
       <h1>Du er med</h1>
       <p class="hello">${badge(me)}${esc(me.name)}</p>
-      <ul class="how"><li>Hør klippet på den store skærm.</li><li>Tryk på kortet, der hvor du tror, personen kommer fra.</li><li>Knib for at zoome. Træk i nålen for at flytte den.</li></ul>
-      <p class="wait">Spillet starter på den store skærm.</p>
+      <div class="push"></div>
+      <p class="soon">Spillet starter snart<span class="dots" aria-hidden="true"><i>.</i><i>.</i><i>.</i></span></p>
       <div class="push"></div>
       <button type="button" class="link" data-action="rename">Ret navn eller nål</button>
     </div>`;
@@ -142,7 +142,7 @@
     const mine = rows.find((r) => r.id === me.id);
     const far = !mine ? 'Du er med fra næste klip' : mine.km === undefined ? 'Du satte ingen nål' : mine.km === null ? 'Inden for området' : `${mine.km.toLocaleString('da-DK')} km væk`;
     return `<div class="answer">
-      <div class="result"><h1>${esc(place)}</h1>${mine ? `<p class="points">${mine.points ? '+' : ''}${points(mine.points)}</p>` : ''}<p class="far">${far}</p></div>
+      <div class="result"><div><h1>${esc(place)}</h1><p class="far">${far}</p></div>${mine ? `<p class="points">${mine.points ? '+' : ''}${points(mine.points)}</p>` : ''}</div>
       <div class="small-map"></div>
     </div>`;
   }
@@ -152,7 +152,8 @@
     return `<div class="sheet">
       <h1>${!mine ? 'Spillet er slut' : mine.rank === 1 ? 'Du vandt!' : `Du blev nr. ${mine.rank}`}</h1>
       <ol class="ranks">${rows.map((r) => `<li${r.id === me.id ? ' class="mine"' : ''}>${badge(r)}<span>${esc(r.name)}</span><b>${points(r.sum)}</b></li>`).join('')}</ol>
-      <p class="wait">Næste spil starter på den store skærm.</p>
+      <div class="push"></div>
+      <button type="button" class="button" data-action="again">Spil igen</button>
     </div>`;
   }
 
@@ -245,7 +246,6 @@
       map = holder.querySelector('.map');
       map.setAttribute('preserveAspectRatio', 'none');
       map.setAttribute('aria-label', label);
-      map.insertAdjacentHTML('afterbegin', SHINE);
       measure();
       return map;
     }
@@ -414,6 +414,7 @@
       form = { ...form, open: false, error: '' };
       render();
     },
+    again() { room.send({ t: 'again' }); },
     lock() {
       if (!guess.at) return;
       guess.locked = !guess.locked;

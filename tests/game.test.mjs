@@ -126,10 +126,9 @@ test('a full game: join, tap, zoom, drag, lock, answer, end and a new game', { t
   await forward(tv);
   await ida.until("document.querySelectorAll('.ranks li').length === 2");
   await tv.until(`${SCENE} === 'end'`);
-  await forward(tv);
-  await ida.until("document.body.innerText.includes('Du er med')");
-  await forward(tv);
-  await tv.until("document.querySelectorAll('.person').length === 2");
+  await ida.click('[data-action=again]');
+  await tv.until(`${SCENE} === 'lobby' && document.querySelectorAll('.person').length === 2`);
+  await mor.until("document.body.innerText.includes('Spillet starter snart')");
   assert.deepEqual(chrome.errors, []);
 });
 

@@ -37,7 +37,7 @@
       <header>Danske dialekter</header>
       <ul class="points">${points.map(([n, text]) => `<li><b>${n}</b>${text}</li>`).join('')}</ul>
       <i class="bar"></i>${map.svg()}<i class="bar"></i>
-      <footer><span>Sværhed: ${map.name}. Inddelingerne følger cirka de gamle herreder.</span><span class="km">50 km <i></i></span></footer>
+      <footer><span>Sværhed: ${map.name}. Inddelingerne følger cirka de gamle herreder.<small>© EuroGeographics for de administrative grænser</small></span><span class="km">50 km <i></i></span></footer>
     </article>`;
   }
 

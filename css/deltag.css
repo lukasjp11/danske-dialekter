@@ -14,10 +14,12 @@ h1 { color: var(--yellow); font: 400 44px/1.15 var(--hand); }
 .sheet label { display: block; margin-top: 26px; }
 .sheet input[type=text] { display: block; width: 100%; padding: 2px 4px; border: 0; border-bottom: 3px solid var(--chalk-line); border-radius: 0; outline: none; background: transparent; color: var(--chalk); font: 400 36px/1.4 var(--hand); }
 .sheet input[type=text]:focus { border-color: var(--yellow); }
+.sheet input::placeholder { color: var(--chalk-line); opacity: 1; }
+.sheet input.code::placeholder { font: 400 32px/1.4 var(--hand); letter-spacing: normal; text-transform: none; }
 .sheet input.code { font: 700 38px/1.4 var(--font); letter-spacing: .3em; text-transform: uppercase; }
 .pick { margin: 26px 0 0; padding: 0; border: 0; }
 .heads { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; max-width: 360px; margin-top: 10px; }
-.heads button { aspect-ratio: 1; padding: 0; border: 0; border-radius: 50%; background: radial-gradient(circle at 36% 30%, rgb(255 255 255 / .5), transparent 45%), radial-gradient(circle at 36% 30%, transparent 45%, rgb(0 0 0 / .42)), var(--c); }
+.heads button { aspect-ratio: 1; padding: 0; border: 0; border-radius: 50%; background: var(--c); }
 .heads button:disabled { opacity: .18; }
 .heads button[aria-pressed=true] { outline: 4px solid var(--yellow); outline-offset: 3px; }
 .error { margin-top: 18px; color: var(--yellow); }
@@ -28,9 +30,12 @@ h1 { color: var(--yellow); font: 400 44px/1.15 var(--hand); }
 
 .hello { display: flex; align-items: center; gap: 18px; margin-top: 26px; font: 400 34px/1.2 var(--hand); overflow-wrap: anywhere; }
 .badge { flex: none; display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; background: var(--c); color: var(--i); font: 700 27px/1 var(--font); }
-.how { display: grid; gap: 14px; margin-top: 34px; color: var(--chalk-soft); }
-.how li { padding-left: 18px; border-left: 3px solid var(--chalk-line); }
-.wait { margin-top: 34px; }
+.soon { font: 400 34px/1.3 var(--hand); text-align: center; }
+.dots i { font-style: normal; animation: dot 1.5s infinite both; }
+.dots i:nth-child(2) { animation-delay: .25s; }
+.dots i:nth-child(3) { animation-delay: .5s; }
+@keyframes dot { 0%, 15% { opacity: 0; } 35%, 85% { opacity: 1; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .dots i { animation: none; } }
 
 /* ---------- The guess: only the map and a small button ---------- */
 
@@ -48,11 +53,12 @@ h1 { color: var(--yellow); font: 400 44px/1.15 var(--hand); }
 /* ---------- The answer: the points, and the map with all pins ---------- */
 
 .answer { display: flex; flex-direction: column; height: 100%; padding-top: env(safe-area-inset-top); }
-.result { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 8px 18px; text-align: center; }
-.result h1 { color: var(--chalk); font-size: clamp(24px, 7.5vw, 34px); overflow-wrap: anywhere; }
-.result .points { color: var(--yellow); font: 400 clamp(40px, 15vw, 68px)/1.15 var(--hand); }
+.result { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px calc(20px + env(safe-area-inset-right)) 12px calc(20px + env(safe-area-inset-left)); }
+.result > div { min-width: 0; }
+.result h1 { color: var(--chalk); font-size: 30px; line-height: 1.2; overflow-wrap: anywhere; }
+.result .points { flex: none; color: var(--yellow); font: 400 42px/1.2 var(--hand); }
 .result .far { color: var(--chalk-soft); }
-.small-map { flex: none; width: min(100vw, 70dvh * .81818); aspect-ratio: 306 / 374; margin: 0 auto; border-top: 5px solid var(--wood); }
+.small-map { flex: 1; min-height: 0; border-top: 5px solid var(--wood); }
 .small-map:not(.zoomed) .towns { display: none; }
 .small-map .ray { stroke-width: calc(var(--u) * 1.7px); stroke-dasharray: calc(var(--u) * 5px) calc(var(--u) * 3.5px); opacity: .5; }
 .small-map .ray.mine { stroke-width: calc(var(--u) * 3.4px); stroke-dasharray: none; opacity: 1; }
@@ -66,8 +72,6 @@ h1 { color: var(--yellow); font: 400 44px/1.15 var(--hand); }
 
 @media (orientation: landscape) and (max-height: 560px) {
   .answer { flex-direction: row; }
-  .small-map { width: auto; height: 100%; margin: 0; border-top: 0; border-left: 5px solid var(--wood); }
-  .result h1 { font-size: 30px; }
-  .result .points { font-size: 56px; }
+  .result { flex-direction: column; align-items: flex-start; justify-content: center; width: 34%; }
+  .small-map { border-top: 0; border-left: 5px solid var(--wood); }
 }
-

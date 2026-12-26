@@ -8,7 +8,7 @@
   const { LEVELS, STANDARD, project, unproject, width: WIDTH, height: HEIGHT } = window.DKMap;
   const { answerZones, neighbours } = window.Rules;
   const STORE = `hvor-snakker-de-saadan${TRIAL ? '-test' : ''}`;
-  const { COLORS, INK, SHINE, esc, initial, marker } = window.Pins;
+  const { COLORS, INK, esc, initial, marker } = window.Pins;
   const VOLUME = 'hvor-snakker-de-saadan-lydstyrke';
   const NUMBERS_FROM = 20;      // Points. More chalk marks than this are too small to read.
   const FEW = 4;                // Players. More than this need the small rows, and only the closest pins get a distance.
@@ -152,6 +152,7 @@
     finish() { stopSound(); end(); },
     resume() { set({ view: 'play' }); },
     home() { stopSound(); set(fresh(state)); },
+    again() { if (state.view === 'end') set({ ...fresh(state), view: 'lobby' }); },
     sound() { playSound(); },
     info() { openInfo(); },
     closeInfo() { closeInfo(); },
@@ -293,17 +294,20 @@
   const options = (action, label, list, current) => `<div class="choice" role="group" aria-label="${label}">${list.map(([n, text]) => `<button type="button" data-action="${action}" data-n="${n}" aria-pressed="${n === current}">${text}</button>`).join('')}</div>`;
 
   function startView() {
-    const packs = PACKS.map((_, i) => [i, `${i + 1}${state.played.includes(i) ? `${TICK}<span class="hidden">, spillet</span>` : ''}`]);
+    const packs = PACKS.map((ids, i) => {
+      const played = state.played.includes(i);
+      return `<button type="button" data-action="pack" data-n="${i}" aria-pressed="${i === state.pack}" aria-label="Runde ${i + 1}, ${ids.length} klip${played ? ', spillet' : ''}"><span>Runde</span><b>${i + 1}</b><span>${ids.length} klip</span>${played ? TICK : ''}</button>`;
+    }).join('');
     return `<h1 class="title"><span class="write" style="--d:.2s">Danske</span> <span class="write" style="--d:.7s">dialekter</span></h1>
       <button type="button" class="info rise" style="--d:.5s" data-action="info" aria-label="Sådan spiller man">i</button>
+      ${TRIAL ? `<p class="trial rise" style="--d:.5s">Prøvespil med ${PHRASES.size} sætninger</p>` : `<div class="packs rise" style="--d:.5s" role="group" aria-label="Runde">${packs}</div>`}
       <div class="setup large">
-        <h2 class="rise" style="--d:.5s">Pakke</h2>${TRIAL ? `<p class="trial rise" style="--d:.5s">Prøvespil med ${PHRASES.size} sætninger</p>` : `<div class="rise" style="--d:.5s">${options('pack', 'Pakke', packs, state.pack)}</div>`}
         <h2 class="rise" style="--d:.6s">Sværhed</h2><div class="rise" style="--d:.6s">${options('level', 'Sværhed', Object.entries(LEVELS).map(([key, { name }]) => [key, name]), state.level)}</div>
       </div>`;
   }
 
   function lobbyView() {
-    return `<h1 class="title"><span class="write" style="--d:.2s">${TRIAL ? 'Prøvespil' : `Pakke ${state.pack + 1}`}</span></h1>
+    return `<h1 class="title"><span class="write" style="--d:.2s">${TRIAL ? 'Prøvespil' : `Runde ${state.pack + 1}`}</span></h1>
       <p class="who rise" style="--d:.4s">Hvem er med?</p>
       <div class="names">${nameList()}</div>
       <div class="setup rise" style="--d:.6s"><h2>Tid</h2>${options('time', 'Tid', TIMES, state.time)}</div>`;
@@ -332,7 +336,7 @@
   }
 
   function phraseView(p) {
-    return `<p class="counter rise" style="--d:.15s">${TRIAL ? '' : `Pakke ${state.pack + 1}: `}${state.pos + 1} af ${state.order.length}</p>
+    return `<p class="counter rise" style="--d:.15s">${TRIAL ? '' : `Runde ${state.pack + 1}: `}${state.pos + 1} af ${state.order.length}</p>
       ${state.room && state.time ? '<p class="clock rise" style="--d:.15s"></p>' : ''}
       <div class="sentence"><h1 class="fit">${written(p.tekst, 0.35, 0.13)}</h1></div>
       ${player(p, p.klip.form)}
@@ -452,7 +456,6 @@
     map = $('.map');
     overlay = $('.overlay');
     zonePaths = [...map.querySelectorAll('.zone')];
-    map.insertAdjacentHTML('afterbegin', SHINE);
   }
   hangMap();
 
@@ -539,6 +542,7 @@
           state.room = null;
           return openRoom();
         }
+        if (message.t === 'again') return actions.again();
         hear(message);
       }
     });
@@ -796,6 +800,7 @@
             ${hitTypes().map(([text, points]) => `<div><dt>${text}</dt><dd>${points} point</dd></div>`).join('')}
             <div class="extra"><dt>Tættest af alle</dt><dd>+1 ekstra</dd></div>
           </dl>
+          <p class="rights">Kort: © EuroGeographics for de administrative grænser</p>
         </div></div>
         <div class="rod"></div>
         <button type="button" class="close" data-action="closeInfo">Luk</button>

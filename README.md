@@ -10,17 +10,17 @@ A Danish dialect game for the TV. The TV plays a short clip of a person who spea
 
 I made the game for fun. It is free, it has no ads, and I do not earn money from it.
 
-The game has 4 packs with 10 clips each. **Do not open `data/phrases.js` or `tjek.html` if you want to play. They contain the answers.** The pictures are from the test game.
+The game has 4 rounds with 10 clips each. **Do not open `data/phrases.js` or `tjek.html` if you want to play. They contain the answers.** The pictures are from the test game.
 
 ## Play
 
 1. Open [the game](https://danske-dialekter.danske-dialekter.workers.dev) on a PC and connect it to the TV with HDMI. Let the TV show the same as the PC.
 2. Press F for full screen.
-3. Select a pack and a level, and click "Videre".
+3. Select a round and a level, and click "Videre".
 4. Scan the QR code with each phone, or go to the address on the screen and write the four letters. There is space for 12 players.
 5. Click "Start spillet".
 
-The phones show only the map. Tap to put the pin, pinch to zoom, and drag the pin to move it. You can also zoom the map with the answer. The round ends when all players have locked their pins, when the time is up, or when you click "Vis stedet". A phone that loses the connection comes back to the same place.
+The phones show only the map. Tap to put the pin, pinch to zoom, and drag the pin to move it. You can also zoom the map with the answer. The TV shows the answer when all players have locked their pins, when the time is up, or when you click "Vis stedet". A phone that loses the connection comes back to the same place.
 
 ### Printed maps
 
@@ -32,7 +32,7 @@ Click "Spil uden telefoner", write the names of the teams and click "Print korte
 - The keys 1 to 4 select a team when you play with printed maps.
 - The rail between the board and the map sets the volume.
 - If a recording does not load, read the sentence aloud.
-- The game saves itself. A pack that you have played gets a tick, and the next pack is selected for you.
+- The game saves itself. A round that you have played gets a tick, and the next round is selected for you.
 
 ## Test game
 
@@ -89,7 +89,7 @@ The TV owns the game and counts the points. A room only sends messages between t
 ## Packs, clips and map
 
 - `data/phrases.js` has the clips. A clip has a place (`lon`, `lat`) or an area (`omraade`) as its answer.
-- `data/packs.js` has the packs. To add a pack, add a list of 10 clip ids.
+- `data/packs.js` has the packs. The game shows each pack as a "Runde". To add a pack, add a list of 10 clip ids.
 - `tools/make_sounds.py` makes the sound file of each new clip.
 - `tools/build_map.py` makes `js/map-data.js`. `tools/areas.csv` puts the historical herreder of Svær together to the areas of Normal and Let.
 - A clip with `tjek: true` is a clip that nobody has listened to. A person who does not play opens `tjek.html`, listens to these clips and copies the result. The result does not contain the answers.
