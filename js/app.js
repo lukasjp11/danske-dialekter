@@ -42,6 +42,7 @@
   let changedAt = 0;
   let infoOpen = false;
   let drawnPins = {};
+  let loading = null;      // The recording that is on its way.
   let line = null;         // The connection to the room.
   let online = false;
   let roster = [];         // The players as the room knows them.
@@ -178,14 +179,22 @@
   }
 
   function player(p, form) {
-    if (sound.dataset.id !== p.id) { sound.src = `lyd/${p.id}.m4a`; sound.dataset.id = p.id; }
+    if (sound.dataset.id !== p.id) {
+      sound.removeAttribute('src');
+      loading = window.Sound.load(sound, p.id);
+      const next = state.order[state.pos + 1];
+      if (next) loading.then(() => window.Sound.prepare(next));
+    }
     const bars = [...form].map((n) => `<i style="height:${8 + n * 10}%"></i>`).join('');
     return `<div class="player rise"><button type="button" data-action="sound"></button><div class="wave" aria-hidden="true">${bars}</div><p class="silent">Lyden kan ikke hentes.${state.stage === 'phrase' ? ' Læs sætningen højt.' : ''}</p></div>`;
   }
 
-  function playSound() {
-    const [from, to] = range();
+  async function playSound() {
     if (!sound.paused) return sound.pause();
+    const id = phrase().id, { stage: at } = state;
+    await loading;
+    if (state.view !== 'play' || phrase().id !== id || state.stage !== at) return;
+    const [from, to] = range();
     if (sound.currentTime < from || sound.currentTime >= to - 0.05) sound.currentTime = from;
     sound.play().catch(updatePlayer);
     // The time starts when the players hear the clip.

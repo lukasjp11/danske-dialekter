@@ -57,10 +57,13 @@
       const n = Number(el.dataset.n);
       if (n === playing) return stop();
       playing = n;
-      sound.src = `lyd/${CLIPS[n].id}.m4a#t=${CLIPS[n].klip.fra}`;
-      sound.currentTime = CLIPS[n].klip.fra;
-      sound.play().catch(stop);
+      sound.pause();
       label();
+      window.Sound.load(sound, CLIPS[n].id).then(() => {
+        if (playing !== n) return;
+        sound.currentTime = CLIPS[n].klip.fra;
+        sound.play().catch(stop);
+      });
     },
     copy() {
       const area = app.querySelector('textarea'), status = app.querySelector('[role=status]');
@@ -70,7 +73,7 @@
   };
 
   (function follow() {
-    if (playing >= 0 && (sound.ended || sound.currentTime >= CLIPS[playing].klip.til)) stop();
+    if (playing >= 0 && !sound.paused && (sound.ended || sound.currentTime >= CLIPS[playing].klip.til)) stop();
     requestAnimationFrame(follow);
   })();
 

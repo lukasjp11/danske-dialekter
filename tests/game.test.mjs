@@ -178,6 +178,34 @@ test('the timer ends the round, and printed maps close the room', { timeout: 400
   assert.deepEqual(chrome.errors, []);
 });
 
+test('a clip plays from its start to its end, and no more', { timeout: 40000 }, async () => {
+  const first = "{ const Real = window.Audio; window.Audio = function () { return (window.player = new Real()); }; window.blocked = []; document.addEventListener('securitypolicyviolation', (e) => window.blocked.push(e.blockedURI)); }";
+  const tv = await chrome.page(`${SITE}/index.html?test`, { width: 1600, height: 900, first });
+  await tv.until(`${SCENE} === 'start'`);
+  await forward(tv);
+  await tv.click('[data-action=paper]');
+  await forward(tv);
+  const [from, to] = await tv.run(`(() => { const s = ${STATE}, k = PHRASES.find((p) => p.id === s.order[0]).klip; return [k.fra, k.til]; })()`);
+  await tv.click('.player button');
+  await tv.until('!player.paused && player.currentTime > 0');
+  const at = await tv.run('player.currentTime');
+  assert.ok(at >= from && at < from + 1, `starts at ${at}, not at ${from}`);
+  await tv.run(`player.currentTime = ${to} - 0.4`);
+  await tv.until('player.paused');
+  assert.ok(Math.abs(await tv.run('player.currentTime') - from) < 0.1, 'goes back to the start of the clip');
+
+  const check = await chrome.page(`${SITE}/tjek.html`, { width: 900, height: 900, first });
+  await check.click('.main');
+  const start = await check.run('PHRASES.filter((p) => p.tjek)[0]?.klip.fra');
+  if (start !== undefined) {
+    await check.click('.play');
+    await check.until('!player.paused && player.currentTime > 0');
+    assert.ok(Math.abs(await check.run('player.currentTime') - start) < 1);
+  }
+  for (const page of [tv, check]) assert.deepEqual(await page.run('blocked'), []);
+  assert.deepEqual(chrome.errors, []);
+});
+
 test('a wrong code, and a phone that opens the front page', { timeout: 30000 }, async () => {
   const phone = await chrome.page(`${SITE}/deltag?ZZZZ`, { width: 390, height: 844, phone: true });
   await phone.until("document.body.innerText.includes('Spillet ZZZZ findes ikke')");

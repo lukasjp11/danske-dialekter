@@ -42,7 +42,7 @@ export async function browser(port) {
     ws.send(JSON.stringify({ id, method, params, sessionId }));
   });
 
-  async function page(url, { width, height, phone = false, still = true }) {
+  async function page(url, { width, height, phone = false, still = true, first }) {
     const { browserContextId } = await call('Target.createBrowserContext');
     const { targetId } = await call('Target.createTarget', { url: 'about:blank', browserContextId });
     const { sessionId } = await call('Target.attachToTarget', { targetId, flatten: true });
@@ -76,6 +76,7 @@ export async function browser(port) {
     };
     const tap = async (x, y) => { await touch('touchStart', [[x, y]]); await touch('touchEnd', []); };
     const shot = async () => Buffer.from((await cdp('Page.captureScreenshot', { format: 'png' })).data, 'base64');
+    if (first) await cdp('Page.addScriptToEvaluateOnNewDocument', { source: first });
     if (url) await cdp('Page.navigate', { url });
     return { cdp, run, until, click, swipe, tap, shot };
   }
