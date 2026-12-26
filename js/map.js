@@ -35,7 +35,8 @@
 
   const probe = document.createElement('canvas').getContext('2d');
 
-  const LEFT = new Set(['Esbjerg', 'Sønderborg', 'Tønder', 'Nyborg', 'Svendborg', 'Stege', 'København', 'Helsingør', 'Grenaa', 'Hjørring', 'Rudkøbing', 'Kolding', 'Roskilde', 'Holbæk', 'Horsens', 'Haderslev']);
+  const LEFT = new Set(['Esbjerg', 'Sønderborg', 'Tønder', 'Nyborg', 'Svendborg', 'Stege', 'København', 'Helsingør', 'Hjørring', 'Rudkøbing', 'Kolding', 'Kalundborg', 'Aabenraa', 'Holbæk', 'Horsens', 'Haderslev']);
+  const BELOW = new Set(['Roskilde']);
   const base =
     `<rect class="sea" width="${width}" height="${height}"/>` +
     `<path class="abroad" d="${window.MAP.sweden}${window.MAP.germany}"/>` +
@@ -46,6 +47,7 @@
     .replace(window.MAP.sweden + window.MAP.germany, window.MAP.around);
   const labels = '<g class="towns" aria-hidden="true">' + towns.map((t) => {
     const toLeft = LEFT.has(t.navn);
+    if (BELOW.has(t.navn)) return `<circle cx="${t.x}" cy="${t.y}" r="1"/><text x="${t.x}" y="${t.y + 7.4}" text-anchor="middle">${t.navn}</text>`;
     return `<circle cx="${t.x}" cy="${t.y}" r="1"/><text x="${t.x + (toLeft ? -2.4 : 2.4)}" y="${t.y + 1.9}"${toLeft ? ' text-anchor="end"' : ''}>${t.navn}</text>`;
   }).join('') + '</g>';
 

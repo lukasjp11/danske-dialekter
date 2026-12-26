@@ -7,6 +7,7 @@
   const CODE = /^[A-Z]{4}$/;
   const FINGER = 34;         // px. The tip of a pin that you drag is this far above the finger.
   const MOST_ZOOM = 7;
+  const FULL = 'Spillet er fuldt. Der er plads til 12.';
 
   const app = document.getElementById('app');
   const saved = load();
@@ -88,7 +89,7 @@
     last = { ...message, screen: check(message.screen) };
     used = message.used;
     me = message.me || null;
-    form.error = message.full ? 'Spillet er fuldt. Der er plads til 12.' : '';
+    form.error = message.full ? FULL : '';
     if (used.includes(form.color) || form.color < 0) form.color = COLORS.findIndex((_, i) => !used.includes(i));
 
     const { phase, round } = last.screen;
@@ -114,16 +115,17 @@
 
   function joinView() {
     const known = code && last;
+    const full = known && !me && used.length >= COLORS.length;
     return `<form class="sheet" data-form="join">
       <h1>Danske dialekter</h1>
       ${known ? `<p class="room">Spil <b>${code}</b></p>` : `<label for="code">Koden på skærmen</label>
       <input class="code" type="text" id="code" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="4 bogstaver" value="${code}">`}
-      ${known ? `<label for="name">Hvad hedder du?</label>
+      ${known && !full ? `<label for="name">Hvad hedder du?</label>
       <input type="text" id="name" maxlength="14" autocomplete="off" spellcheck="false" placeholder="Skriv dit navn" value="${esc(form.name)}">
       <fieldset class="pick"><legend>Vælg din farve</legend><div class="heads">${COLORS.map((_, i) => `<button type="button" style="${style(i)}" data-action="color" data-n="${i}" aria-label="Farve ${i + 1}" aria-pressed="${i === form.color}"${used.includes(i) ? ' disabled' : ''}></button>`).join('')}</div></fieldset>` : ''}
-      <p class="error" role="alert">${esc(form.error)}</p>
+      <p class="error" role="alert">${full ? FULL : esc(form.error)}</p>
       <div class="push"></div>
-      ${known ? `<button class="button"${form.name.trim() ? '' : ' disabled'}>${me ? 'Gem' : 'Deltag'}</button><button type="button" class="link" data-action="leave">Et andet spil</button>` : '<a class="link" href="index.html?tv">Vær vært for et spil</a>'}
+      ${known ? `${full ? '' : `<button class="button"${form.name.trim() ? '' : ' disabled'}>${me ? 'Gem' : 'Deltag'}</button>`}<button type="button" class="link" data-action="leave">Et andet spil</button>` : '<a class="link" href="index.html?tv">Vær vært for et spil</a>'}
     </form>`;
   }
 
@@ -153,7 +155,7 @@
       <h1>${!mine ? 'Spillet er slut' : mine.rank === 1 ? 'Du vandt!' : `Du blev nr. ${mine.rank}`}</h1>
       <ol class="ranks">${rows.map((r) => `<li${r.id === me.id ? ' class="mine"' : ''}>${badge(r)}<span>${esc(r.name)}</span><b>${points(r.sum)}</b></li>`).join('')}</ol>
       <div class="push"></div>
-      <button type="button" class="button" data-action="again">Spil igen</button>
+      <div class="again"><button type="button" class="button" data-action="again">Spil igen</button></div>
     </div>`;
   }
 
@@ -227,7 +229,7 @@
         eye.y = limit(eye.y, HEIGHT, h);
         map.setAttribute('viewBox', `${eye.x - w / 2} ${eye.y - h / 2} ${w} ${h}`);
         map.style.setProperty('--u', u);
-        map.style.setProperty('--label', `${Math.min(14, 8.5 + (eye.zoom - 1) * 2.2)}px`);
+        map.style.setProperty('--label', `${Math.min(14, Math.min(12, Math.max(8.5, size.w / 46)) + (eye.zoom - 1) * 2.2)}px`);
         holder.classList.toggle('zoomed', eye.zoom > 1.6);
         map.querySelector('.overlay').innerHTML = paint(u);
       });
