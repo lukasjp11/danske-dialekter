@@ -38,6 +38,28 @@
 
   /* ---------- The room ---------- */
 
+  /* Anybody can open a room, so a phone uses only the parts of a screen that have the correct type. */
+  function check(screen) {
+    const number = (n) => (Number.isFinite(n) ? n : 0);
+    const list = (l) => (Array.isArray(l) ? l : []);
+    const point = (p) => (Array.isArray(p) && p.length === 2 && p.every(Number.isFinite) ? p : null);
+    const phase = ['lobby', 'guess', 'answer', 'end'].includes(screen?.phase) ? screen.phase : 'lobby';
+    return {
+      phase,
+      round: String(screen?.round),
+      level: Object.hasOwn(window.DKMap.LEVELS, screen?.level) ? screen.level : window.DKMap.STANDARD,
+      place: String(screen?.place ?? ''),
+      hits: list(screen?.hits).filter(Number.isInteger),
+      near: list(screen?.near).filter(Number.isInteger),
+      spot: point(screen?.spot),
+      rows: list(screen?.rows).slice(0, 40).map((r) => ({
+        id: String(r?.id), name: String(r?.name), color: COLORS[r?.color] ? Number(r.color) : 0,
+        points: number(r?.points), sum: number(r?.sum), rank: number(r?.rank),
+        at: point(r?.at), to: point(r?.to), km: r?.km === null ? null : Number.isFinite(r?.km) ? r.km : undefined
+      }))
+    };
+  }
+
   function join() {
     room?.close();
     last = null;
@@ -55,7 +77,7 @@
 
   function receive(message) {
     if (message.t === 'refused') {
-      form = { ...form, open: false, error: me ? 'Spillet er slut.' : `Spillet ${code} findes ikke. Tjek koden på skærmen.` };
+      form = { ...form, open: false, error: message.reason === 'busy' ? 'Der er for mange telefoner i spillet.' : me ? 'Spillet er slut.' : `Spillet ${code} findes ikke. Tjek koden på skærmen.` };
       room = last = me = null;
       code = '';
       offline.hidden = true;
@@ -63,13 +85,13 @@
       return render();
     }
     const first = !last || !offline.hidden;
-    last = message;
+    last = { ...message, screen: check(message.screen) };
     used = message.used;
     me = message.me || null;
     form.error = message.full ? 'Spillet er fuldt. Der er plads til 12.' : '';
     if (used.includes(form.color) || form.color < 0) form.color = COLORS.findIndex((_, i) => !used.includes(i));
 
-    const { phase, round } = message.screen;
+    const { phase, round } = last.screen;
     if (!me || phase !== 'guess' || round !== guess.round) waiting = false;
     if (waiting && String(me.pin) === String(guess.at) && me.locked === guess.locked) waiting = false;
     if (waiting) {

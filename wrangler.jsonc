@@ -5,6 +5,10 @@
   "compatibility_date": "2026-12-01",
   // .assetsignore lists the files that are not a part of the site.
   "assets": { "directory": ".", "run_worker_first": ["/rum/*"] },
+  "workers_dev": true,
+  "preview_urls": false,
+  // The rooms contain first names, so nothing goes to a log.
+  "observability": { "enabled": false },
   "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "Room" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room"] }]
 }

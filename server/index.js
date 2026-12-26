@@ -3,6 +3,8 @@ import { DurableObject } from 'cloudflare:workers';
 const HOUR = 60 * 60 * 1000;
 const MOST_PLAYERS = 12;
 const COLORS = 12;
+const MOST_PHONES = 36;          // A player can have an old connection that has not ended.
+const MOST_CONNECTIONS = 60;
 const KEY = /^[\w-]{16,64}$/;
 
 /*
@@ -21,7 +23,9 @@ export class Room extends DurableObject {
 
   async fetch() {
     const [client, server] = Object.values(new WebSocketPair());
+    const full = this.ctx.getWebSockets().length >= MOST_CONNECTIONS;
     this.ctx.acceptWebSocket(server);
+    if (full) this.refuse(server, 'busy');
     return new Response(null, { status: 101, webSocket: client });
   }
 
@@ -29,7 +33,8 @@ export class Room extends DurableObject {
     if (typeof data !== 'string' || data.length > 8192) return ws.close(1009, 'too large');
     let message;
     try { message = JSON.parse(data); } catch { return ws.close(1007, 'not JSON'); }
-    if (message?.t === 'hello') return this.hello(ws, message);
+    if (typeof message?.t !== 'string') return;
+    if (message.t === 'hello') return this.hello(ws, message);
     const who = ws.deserializeAttachment();
     if (!who || !this.room) return this.refuse(ws, 'missing');
     if (who.role === 'host') return this.fromHost(message);
@@ -53,6 +58,7 @@ export class Room extends DurableObject {
       return this.tellHost();
     }
     if (!this.room) return this.refuse(ws, 'missing');
+    if (this.sockets('player').length >= MOST_PHONES) return this.refuse(ws, 'busy');
     ws.serializeAttachment({ role: 'player', key });
     this.tellPhone(ws);
     this.tellHost();
@@ -88,8 +94,9 @@ export class Room extends DurableObject {
     } else {
       if (!me || room.screen.phase !== 'guess' || message.round !== room.screen.round) return this.tellAll();
       if (message.t === 'pin' && !me.locked) {
-        if (!Array.isArray(message.at) || message.at.length !== 2 || !message.at.every(Number.isFinite)) return;
-        me.pin = message.at;
+        const [lon, lat] = Array.isArray(message.at) ? message.at : [];
+        if (!(lon > 7 && lon < 16 && lat > 54 && lat < 58.5)) return;
+        me.pin = [Number(lon), Number(lat)];
       } else if (message.t === 'lock') {
         me.locked = Boolean(message.on && me.pin);
       }
