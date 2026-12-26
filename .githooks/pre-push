@@ -1,0 +1,9 @@
+#!/bin/sh
+# A push to main publishes the game, so the tests must pass first.
+# GitHub Desktop starts without the PATH of the terminal.
+PATH="$PATH:/opt/homebrew/bin:/usr/local/bin"
+
+while read -r _ commit branch _; do
+  [ "$branch" = refs/heads/main ] || continue
+  case "$commit" in *[!0]*) exec npm test </dev/null ;; esac
+done

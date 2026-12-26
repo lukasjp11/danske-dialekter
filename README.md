@@ -74,6 +74,8 @@ npm run dev -- --ip 0.0.0.0
 
 Open the game with the IP address of the computer, and not with `localhost`. Then a phone on the same Wi-Fi can scan the code.
 
+A push to `main` that changes the game also publishes it. `npm install` sets a git hook that runs the tests before each push to `main`.
+
 `npm run deploy` publishes two things with the same files: the Worker, which has the rooms, and the Pages site with the short address, which uses the rooms of the Worker.
 
 `npm test` checks the packs, the rooms and a full game with a TV and phones. It needs Chrome.
