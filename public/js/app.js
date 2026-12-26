@@ -13,6 +13,7 @@
   const NUMBERS_FROM = 20;      // Points. More chalk marks than this are too small to read.
   const FEW = 4;                // Players. More than this need the small rows, and only the closest pins get a distance.
   const TIMES = [[0, 'Ingen'], [45, '45 sek'], [90, '90 sek']];
+  const CIRCLE = [13.4, 18.65];  // Seconds. The video shows the distance of the level "normal" as a circle.
   const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
 
   /*
@@ -157,6 +158,7 @@
     sound() { playSound(); },
     info() { openInfo(); },
     closeInfo() { closeInfo(); },
+    replay() { replay(); },
     fullscreen() {
       if (document.fullscreenElement) document.exitFullscreen();
       else document.documentElement.requestFullscreen().catch(() => {});
@@ -798,23 +800,53 @@
       <div class="note" role="dialog" aria-modal="true" aria-labelledby="note-title">
         <div class="rod"></div>
         <div class="sheet-paper"><div>
-          <h2 id="note-title">Sådan spiller man</h2>
+          <div class="note-top"><h2 id="note-title">Sådan spiller man</h2><button type="button" class="link" data-action="replay">Se igen</button><button type="button" class="close" data-action="closeInfo">Luk</button></div>
           <ol>
             <li>Lyt til optagelsen</li>
             <li>Sæt en nål på kortet, på telefonen eller på et printet kort</li>
             <li>Du får point baseret på dette:</li>
           </ol>
-          <dl>
+          <div class="film" aria-hidden="true"><video muted playsinline></video>
+            <b class="radius">${LEVELS[STANDARD].name}: ${LEVELS[STANDARD].within} km</b>
+            <p class="within">${Object.entries(LEVELS).map(([key, l]) => `<span${key === state.level ? ' class="mine"' : ''}>${l.name} <b>${l.within} km</b></span>`).join('')}</p>
+          </div>
+          <dl class="unseen">
             ${hitTypes().map(([text, points]) => `<div><dt>${text}</dt><dd>${points} point</dd></div>`).join('')}
-            <div class="extra"><dt>Tættest af alle</dt><dd>+1 ekstra</dd></div>
+            <div><dt>Tættest af alle</dt><dd>+1 ekstra</dd></div>
           </dl>
         </div></div>
         <div class="rod"></div>
-        <button type="button" class="close" data-action="closeInfo">Luk</button>
       </div>`;
     stage.append(note);
     for (const el of stage.children) if (el !== note) el.inert = true;
     note.querySelector('.close').focus({ preventScroll: true });
+    playVideo(note.querySelector('video'));
+  }
+
+  /* The last picture of the video shows all the points, so it is enough when the video cannot play. */
+  async function playVideo(video) {
+    const film = video.parentElement;
+    const still = () => { video.poster = 'video/point.webp'; film.classList.add('levels'); };
+    const follow = () => {
+      const t = video.currentTime;
+      film.classList.toggle('circle', t >= CIRCLE[0] && t < CIRCLE[1]);
+      film.classList.toggle('levels', t >= CIRCLE[0]);
+      if (!video.paused && video.isConnected) requestAnimationFrame(follow);
+    };
+    video.addEventListener('play', follow);
+    video.addEventListener('seeked', follow);
+    if (calm.matches) return still();
+    try {
+      video.src = await window.Sound.source('video/point.mp4');
+      await video.play();
+    } catch { if (video.isConnected) still(); }
+  }
+
+  async function replay() {
+    const video = $('.note video');
+    if (!video.src) video.src = await window.Sound.source('video/point.mp4').catch(() => '');
+    video.currentTime = 0;
+    video.play().catch(() => {});
   }
 
   function closeInfo() {
