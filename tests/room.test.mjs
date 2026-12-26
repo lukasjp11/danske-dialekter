@@ -141,7 +141,7 @@ test('bad input does not stop the room', async () => {
 });
 
 test('only the site is public', async () => {
-  for (const [path, status] of [['/', 200], ['/js/app.js', 200], ['/README.md', 404], ['/server/index.js', 404], ['/package.json', 404], ['/.gitignore', 404], ['/tools/sogne.csv', 404], ['/rum/ABCD', 426], ['/rum/abc', 404]]) {
+  for (const [path, status] of [['/', 200], ['/js/app.js', 200], ['/README.md', 404], ['/server/index.js', 404], ['/package.json', 404], ['/.gitignore', 404], ['/.git/config', 404], ['/.git/HEAD', 404], ['/node_modules/wrangler/package.json', 404], ['/tests/serve.mjs', 404], ['/wrangler.jsonc', 404], ['/tools/sogne.csv', 404], ['/rum/ABCD', 426], ['/rum/abc', 404]]) {
     assert.equal((await fetch(`http://127.0.0.1:${PORT}${path}`)).status, status, path);
   }
 });
