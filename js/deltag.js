@@ -120,7 +120,7 @@
       <input class="code" type="text" id="code" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="4 bogstaver" value="${code}">`}
       ${known ? `<label for="name">Hvad hedder du?</label>
       <input type="text" id="name" maxlength="14" autocomplete="off" spellcheck="false" placeholder="Skriv dit navn" value="${esc(form.name)}">
-      <fieldset class="pick"><legend>Vælg din nål</legend><div class="heads">${COLORS.map((_, i) => `<button type="button" style="${style(i)}" data-action="color" data-n="${i}" aria-label="Farve ${i + 1}" aria-pressed="${i === form.color}"${used.includes(i) ? ' disabled' : ''}></button>`).join('')}</div></fieldset>` : ''}
+      <fieldset class="pick"><legend>Vælg din farve</legend><div class="heads">${COLORS.map((_, i) => `<button type="button" style="${style(i)}" data-action="color" data-n="${i}" aria-label="Farve ${i + 1}" aria-pressed="${i === form.color}"${used.includes(i) ? ' disabled' : ''}></button>`).join('')}</div></fieldset>` : ''}
       <p class="error" role="alert">${esc(form.error)}</p>
       <div class="push"></div>
       ${known ? `<button class="button"${form.name.trim() ? '' : ' disabled'}>${me ? 'Gem' : 'Deltag'}</button><button type="button" class="link" data-action="leave">Et andet spil</button>` : '<a class="link" href="index.html?tv">Vær vært for et spil</a>'}
@@ -134,7 +134,7 @@
       <div class="push"></div>
       <p class="soon">Spillet starter snart<span class="dots" aria-hidden="true"><i>.</i><i>.</i><i>.</i></span></p>
       <div class="push"></div>
-      <button type="button" class="link" data-action="rename">Ret navn eller nål</button>
+      <button type="button" class="link" data-action="rename">Ret navn eller farve</button>
     </div>`;
   }
 
