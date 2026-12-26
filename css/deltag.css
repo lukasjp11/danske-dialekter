@@ -34,10 +34,11 @@ h1 { color: var(--yellow); font: 400 44px/1.15 var(--hand); }
 
 /* ---------- The guess: only the map and a small button ---------- */
 
-.guess { position: relative; height: 100%; background: #A9CBD9; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
-.guess .map { position: absolute; inset: 0; width: 100%; height: 100%; }
-.guess .towns text { font-size: calc(var(--u) * var(--label)); stroke-width: calc(var(--u) * 2.4px); }
-.guess .towns circle { r: calc(var(--u) * 1.4px); }
+.guess, .small-map { position: relative; overflow: hidden; background: #A9CBD9; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.guess { height: 100%; }
+.guess .map, .small-map .map { position: absolute; inset: 0; width: 100%; height: 100%; }
+.towns text { font-size: calc(var(--u) * var(--label)); stroke-width: calc(var(--u) * 2.4px); }
+.towns circle { r: calc(var(--u) * 1.4px); }
 .lock { position: absolute; right: calc(16px + env(safe-area-inset-right)); bottom: calc(18px + env(safe-area-inset-bottom)); min-width: 84px; min-height: 48px; padding: 0 22px; border: 3px solid var(--ink); border-radius: 99px; background: var(--yellow); color: var(--ink); font-size: 20px; font-weight: 700; box-shadow: 0 4px 12px rgb(29 26 20 / .35); touch-action: manipulation; }
 .lock[hidden] { display: none; }
 .lock[aria-pressed=true] { border-color: var(--chalk); background: var(--board); color: var(--chalk); }
@@ -52,9 +53,9 @@ h1 { color: var(--yellow); font: 400 44px/1.15 var(--hand); }
 .result .points { color: var(--yellow); font: 400 clamp(40px, 15vw, 68px)/1.15 var(--hand); }
 .result .far { color: var(--chalk-soft); }
 .small-map { flex: none; width: min(100vw, 70dvh * .81818); aspect-ratio: 306 / 374; margin: 0 auto; border-top: 5px solid var(--wood); }
-.small-map .towns { display: none; }
-.small-map .ray { opacity: .5; }
-.small-map .ray.mine { stroke-width: 2.6; stroke-dasharray: none; opacity: 1; }
+.small-map:not(.zoomed) .towns { display: none; }
+.small-map .ray { stroke-width: calc(var(--u) * 1.7px); stroke-dasharray: calc(var(--u) * 5px) calc(var(--u) * 3.5px); opacity: .5; }
+.small-map .ray.mine { stroke-width: calc(var(--u) * 3.4px); stroke-dasharray: none; opacity: 1; }
 
 .ranks { display: grid; gap: 2px; margin-top: 26px; }
 .ranks li { display: flex; align-items: center; gap: 14px; padding: 8px 4px; border-top: 2px solid var(--chalk-line); font-size: 20px; }
@@ -70,6 +71,3 @@ h1 { color: var(--yellow); font: 400 44px/1.15 var(--hand); }
   .result .points { font-size: 56px; }
 }
 
-.target { animation: pop .5s cubic-bezier(.3, 1.45, .45, 1) .3s both; transform-box: fill-box; transform-origin: center; }
-@keyframes pop { from { opacity: 0; transform: scale(.3); } }
-@media (prefers-reduced-motion: reduce) { .target { animation: none; } }

@@ -182,83 +182,215 @@
     if (again) { again.focus(); again.setSelectionRange(at, at); }
   }
 
+  /* ---------- A map that you can zoom and move ---------- */
+
+  /*
+   * paint(u): the content on top of the map. u is the number of map units for each px, so that pins keep their size.
+   * tap(point): a short touch, in map units.
+   * grab(x, y), drag(point), drop(): for something on the map that you can move with one finger.
+   */
+  function zoomMap(holder, { paint, tap, grab, drag, drop }) {
+    let map = null, frame = 0, act = null;
+    let size = { w: 1, h: 1 }, base = 1;                             // base: map units for each px without zoom.
+    let eye = { x: WIDTH / 2, y: HEIGHT / 2, zoom: 1 };
+    const fingers = new Map();
+    const unit = () => base / eye.zoom;
+    const toMap = (x, y) => {
+      const r = holder.getBoundingClientRect();
+      return [eye.x + (x - r.left - size.w / 2) * unit(), eye.y + (y - r.top - size.h / 2) * unit()];
+    };
+    const toScreen = ([x, y]) => {
+      const r = holder.getBoundingClientRect();
+      return [(x - eye.x) / unit() + size.w / 2 + r.left, (y - eye.y) / unit() + size.h / 2 + r.top];
+    };
+
+    /* Puts a point of the map under a point of the screen. */
+    function hold([x, y], sx, sy) {
+      const now = toMap(sx, sy);
+      eye.x += x - now[0];
+      eye.y += y - now[1];
+    }
+
+    /* The map stops a little outside its edge, so that a button does not cover the corner. */
+    function limit(v, length, view) {
+      const extra = 90 * unit();
+      return view >= length + 2 * extra || eye.zoom <= 1.01 ? length / 2 : Math.min(length + extra - view / 2, Math.max(view / 2 - extra, v));
+    }
+
+    function draw() {
+      if (!map) return;
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const u = unit(), w = size.w * u, h = size.h * u;
+        eye.x = limit(eye.x, WIDTH, w);
+        eye.y = limit(eye.y, HEIGHT, h);
+        map.setAttribute('viewBox', `${eye.x - w / 2} ${eye.y - h / 2} ${w} ${h}`);
+        map.style.setProperty('--u', u);
+        map.style.setProperty('--label', `${Math.min(14, 8.5 + (eye.zoom - 1) * 2.2)}px`);
+        holder.classList.toggle('zoomed', eye.zoom > 1.6);
+        map.querySelector('.overlay').innerHTML = paint(u);
+      });
+    }
+
+    function measure() {
+      if (!holder.clientWidth || !map) return;
+      size = { w: holder.clientWidth, h: holder.clientHeight };
+      base = Math.max(WIDTH / size.w, HEIGHT / size.h);
+      draw();
+    }
+
+    function show(level, label) {
+      map?.remove();
+      holder.insertAdjacentHTML('afterbegin', window.DKMap.level(level).svg({ around: true }));
+      map = holder.querySelector('.map');
+      map.setAttribute('preserveAspectRatio', 'none');
+      map.setAttribute('aria-label', label);
+      map.insertAdjacentHTML('afterbegin', SHINE);
+      measure();
+      return map;
+    }
+
+    function reset() {
+      eye = { x: WIDTH / 2, y: HEIGHT / 2, zoom: 1 };
+      fingers.clear();
+      act = null;
+      measure();
+    }
+
+    function zoomTo(zoom, point, x, y) {
+      eye.zoom = Math.min(MOST_ZOOM, Math.max(1, zoom));
+      hold(point, x, y);
+      draw();
+    }
+
+    function pinch() {
+      const [a, b] = [...fingers.values()];
+      return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, d: Math.max(20, Math.hypot(a.x - b.x, a.y - b.y)) };
+    }
+
+    function begin() {
+      const p = pinch();
+      act = { type: 'pinch', d: p.d, zoom: eye.zoom, point: toMap(p.x, p.y) };
+    }
+
+    holder.addEventListener('pointerdown', (e) => {
+      if (e.target.closest('button') || !map || e.button) return;
+      e.preventDefault();
+      try { holder.setPointerCapture(e.pointerId); } catch { /* A pointer that has already ended. */ }
+      fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (fingers.size === 1) act = { type: grab?.(e.clientX, e.clientY) ? 'thing' : 'map', x: e.clientX, y: e.clientY, point: toMap(e.clientX, e.clientY), moved: false };
+      else if (fingers.size === 2) {
+        if (act?.type === 'thing') drop(false);
+        begin();
+      }
+    });
+
+    holder.addEventListener('pointermove', (e) => {
+      if (!fingers.has(e.pointerId) || !act) return;
+      fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (act.type === 'pinch') {
+        if (fingers.size < 2) return;
+        const p = pinch();
+        return zoomTo(act.zoom * p.d / act.d, act.point, p.x, p.y);
+      }
+      if (!act.moved && Math.hypot(e.clientX - act.x, e.clientY - act.y) < 9) return;
+      act.moved = true;
+      if (act.type === 'thing') drag(toMap(e.clientX, e.clientY - (e.pointerType === 'mouse' ? 0 : FINGER)));
+      else hold(act.point, e.clientX, e.clientY);
+      draw();
+    });
+
+    /* One finger: tap, drag a thing, or move the map. Two fingers: zoom. */
+    function finish(e) {
+      if (!fingers.delete(e.pointerId) || !act) return;
+      const done = act;
+      if (fingers.size === 1) {
+        // The other finger continues to move the map, and is not a tap.
+        const [f] = fingers.values();
+        act = { type: 'map', x: f.x, y: f.y, point: toMap(f.x, f.y), moved: true };
+        return;
+      }
+      if (fingers.size) return begin();
+      act = null;
+      const up = e.type === 'pointerup';
+      if (done.type === 'thing') drop(up && done.moved);
+      else if (done.type === 'map' && !done.moved && up) tap(done.point, done.x, done.y);
+      draw();
+    }
+    holder.addEventListener('pointerup', finish);
+    holder.addEventListener('pointercancel', finish);
+    holder.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      zoomTo(eye.zoom * Math.exp(-e.deltaY / 300), toMap(e.clientX, e.clientY), e.clientX, e.clientY);
+    }, { passive: false });
+    new ResizeObserver(measure).observe(holder);
+
+    return { show, reset, measure, draw, toScreen, zoomTo, zoom: () => eye.zoom };
+  }
+
+  // Safari zooms the page with this event, also when touch-action is none.
+  document.addEventListener('gesturestart', (e) => e.preventDefault());
+
+  /* ---------- The answer ---------- */
+
   function drawAnswer({ level, hits, near, spot, rows }) {
-    const M = window.DKMap.level(level), holder = panel.querySelector('.small-map');
-    holder.innerHTML = M.svg();
-    const map = holder.firstElementChild;
-    map.insertAdjacentHTML('afterbegin', SHINE);
-    map.querySelectorAll('.zone').forEach((z, i) => {
+    // Your own pin comes last, so that it is on top.
+    const list = rows.filter((r) => r.at).sort((a, b) => (a.id === me.id) - (b.id === me.id)).map((r) => ({ ...r, xy: project(r.at) }));
+    let before = 0;
+    const view = zoomMap(panel.querySelector('.small-map'), {
+      paint: (u) =>
+        list.filter((r) => r.to).map((r) => `<line class="ray${r.id === me.id ? ' mine' : ''}" x1="${r.xy[0]}" y1="${r.xy[1]}" x2="${r.to[0]}" y2="${r.to[1]}"/>`).join('') +
+        (spot ? `<g transform="translate(${spot[0]} ${spot[1]}) scale(${u * 1.9})"><g class="target"><circle class="ring" r="8"/><circle class="core" r="4.4"/><circle class="dot" r="1.6"/></g></g>` : '') +
+        list.map((r) => marker(r.color, initial(r.name), ...r.xy, { scale: u * (r.id === me.id ? 2.15 : 1.6) })).join(''),
+      // Two quick taps zoom in on that place, and out again.
+      tap(point, x, y) {
+        const twice = performance.now() - before < 350;
+        before = twice ? 0 : performance.now();
+        if (twice) view.zoomTo(view.zoom() > 1.6 ? 1 : 3, point, x, y);
+      }
+    });
+    view.show(level, 'Kort over Danmark med svaret og alle nåle. Knib for at zoome.').querySelectorAll('.zone').forEach((z, i) => {
       z.classList.toggle('hit', hits.includes(i));
       z.classList.toggle('near', near.includes(i));
     });
-    // Your own pin comes last, so that it is on top.
-    const list = rows.filter((r) => r.at).sort((a, b) => (a.id === me.id) - (b.id === me.id)).map((r) => ({ ...r, xy: project(r.at) }));
-    map.querySelector('.overlay').innerHTML =
-      list.filter((r) => r.to).map((r) => `<line class="ray${r.id === me.id ? ' mine' : ''}" x1="${r.xy[0]}" y1="${r.xy[1]}" x2="${r.to[0]}" y2="${r.to[1]}"/>`).join('') +
-      (spot ? `<g transform="translate(${spot[0]} ${spot[1]}) scale(1.5)"><g class="target"><circle class="ring" r="8"/><circle class="core" r="4.4"/><circle class="dot" r="1.6"/></g></g>` : '') +
-      list.map((r) => marker(r.color, initial(r.name), ...r.xy, { scale: r.id === me.id ? 1.7 : 1.25 })).join('');
   }
 
-  /* ---------- The map of the guess ---------- */
+  /* ---------- The guess ---------- */
 
-  let map = null, overlay, mapLevel = '';
-  let size = { w: 1, h: 1 }, base = 1;                               // base: map units for each px without zoom.
-  let eye = { x: WIDTH / 2, y: HEIGHT / 2, zoom: 1 };
-  let lift = null;                                                   // The place of a pin that you drag, in map units.
-  let frame = 0;
+  let lift = null;           // The place of a pin that you drag, in map units.
+  let mapLevel = '', mapRound = null;
 
-  const unit = () => base / eye.zoom;
-  const toMap = (x, y) => [eye.x + (x - size.w / 2) * unit(), eye.y + (y - size.h / 2) * unit()];
+  const guessMap = zoomMap(board, {
+    paint(u) {
+      const at = lift || (guess.at && project(guess.at));
+      return at ? marker(me.color, initial(me.name), at[0], at[1], { scale: u * 2.3 }) : '';
+    },
+    tap(point) { if (!guess.locked) place(point); },
+    grab(x, y) {
+      if (!guess.at || guess.locked) return false;
+      const [sx, sy] = guessMap.toScreen(project(guess.at));
+      return Math.abs(x - sx - 5) < 30 && y > sy - 66 && y < sy + 22;
+    },
+    drag(point) { lift = point; },
+    drop(done) {
+      const point = lift;
+      lift = null;
+      if (done && point) place(point);
+    }
+  });
 
   function drawGuess(level) {
-    if (level !== mapLevel) {
-      map?.remove();
-      board.insertAdjacentHTML('afterbegin', window.DKMap.level(level).svg({ around: true }));
-      map = board.querySelector('.map');
-      map.setAttribute('preserveAspectRatio', 'none');
-      map.setAttribute('aria-label', 'Kort over Danmark. Tryk for at sætte din nål.');
-      map.insertAdjacentHTML('afterbegin', SHINE);
-      overlay = map.querySelector('.overlay');
-      mapLevel = level;
-    }
-    if (drawGuess.round !== guess.round) {
-      drawGuess.round = guess.round;
-      eye = { x: WIDTH / 2, y: HEIGHT / 2, zoom: 1 };
+    if (level !== mapLevel) guessMap.show(level, 'Kort over Danmark. Tryk for at sætte din nål.');
+    mapLevel = level;
+    if (mapRound !== guess.round) {
       lift = null;
-      fingers.clear();
+      guessMap.reset();
     }
+    mapRound = guess.round;
     lock.hidden = !guess.at;
     lock.setAttribute('aria-pressed', guess.locked);
     lock.textContent = guess.locked ? '✓ Låst' : 'Lås';
-    measure();
-  }
-
-  function measure() {
-    if (board.hidden || !map) return;
-    size = { w: board.clientWidth, h: board.clientHeight };
-    base = Math.max(WIDTH / size.w, HEIGHT / size.h);
-    draw();
-  }
-
-  /* The map stops a little outside its edge, so that the button does not cover the corner. */
-  function limit(v, length, view) {
-    const extra = 90 * unit();
-    return view >= length + 2 * extra || eye.zoom <= 1.01 ? length / 2 : Math.min(length + extra - view / 2, Math.max(view / 2 - extra, v));
-  }
-
-  function draw() {
-    cancelAnimationFrame(frame);
-    frame = requestAnimationFrame(() => {
-      eye.zoom = Math.min(MOST_ZOOM, Math.max(1, eye.zoom));
-      const u = unit(), w = size.w * u, h = size.h * u;
-      eye.x = limit(eye.x, WIDTH, w);
-      eye.y = limit(eye.y, HEIGHT, h);
-      map.setAttribute('viewBox', `${eye.x - w / 2} ${eye.y - h / 2} ${w} ${h}`);
-      map.style.setProperty('--u', u);
-      map.style.setProperty('--label', `${Math.min(14, 8.5 + (eye.zoom - 1) * 2.2)}px`);
-      const at = lift || (guess.at && project(guess.at));
-      overlay.innerHTML = at ? marker(me.color, initial(me.name), at[0], at[1], { scale: u * 2.3 }) : '';
-    });
+    guessMap.measure();
   }
 
   function place(point) {
@@ -269,87 +401,6 @@
     sendGuess();
     drawGuess(mapLevel);
   }
-
-  /* One finger: tap to put the pin, drag the pin, or move the map. Two fingers: zoom. */
-  const fingers = new Map();
-  let act = null;
-
-  function onPin(x, y) {
-    if (!guess.at || guess.locked) return false;
-    const [px, py] = project(guess.at), u = unit();
-    const sx = (px - eye.x) / u + size.w / 2, sy = (py - eye.y) / u + size.h / 2;
-    return Math.abs(x - sx - 5) < 30 && y > sy - 66 && y < sy + 22;
-  }
-
-  function pinch() {
-    const [a, b] = [...fingers.values()];
-    return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, d: Math.max(20, Math.hypot(a.x - b.x, a.y - b.y)) };
-  }
-
-  function begin() {
-    const p = pinch();
-    act = { type: 'pinch', d: p.d, zoom: eye.zoom, hold: toMap(p.x, p.y) };
-  }
-
-  board.addEventListener('pointerdown', (e) => {
-    if (e.target.closest('.lock') || !me || e.button) return;
-    e.preventDefault();
-    try { board.setPointerCapture(e.pointerId); } catch { /* A pointer that has already ended. */ }
-    fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    if (fingers.size === 1) act = { type: onPin(e.clientX, e.clientY) ? 'pin' : 'map', x: e.clientX, y: e.clientY, hold: toMap(e.clientX, e.clientY), moved: false };
-    else if (fingers.size === 2) { lift = null; begin(); }
-  });
-
-  board.addEventListener('pointermove', (e) => {
-    if (!fingers.has(e.pointerId) || !act) return;
-    fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    const u = unit();
-    if (act.type === 'pinch') {
-      if (fingers.size < 2) return;
-      const p = pinch();
-      eye.zoom = Math.min(MOST_ZOOM, Math.max(1, act.zoom * p.d / act.d));
-      eye.x = act.hold[0] - (p.x - size.w / 2) * unit();
-      eye.y = act.hold[1] - (p.y - size.h / 2) * unit();
-      return draw();
-    }
-    if (!act.moved && Math.hypot(e.clientX - act.x, e.clientY - act.y) < 9) return;
-    act.moved = true;
-    if (act.type === 'pin') lift = toMap(e.clientX, e.clientY - (e.pointerType === 'mouse' ? 0 : FINGER));
-    else {
-      eye.x = act.hold[0] - (e.clientX - size.w / 2) * u;
-      eye.y = act.hold[1] - (e.clientY - size.h / 2) * u;
-    }
-    draw();
-  });
-
-  function finish(e) {
-    if (!fingers.delete(e.pointerId) || !act) return;
-    const done = act;
-    if (fingers.size === 1) {
-      // The other finger continues to move the map, and does not put a pin.
-      const [f] = fingers.values();
-      act = { type: 'map', x: f.x, y: f.y, hold: toMap(f.x, f.y), moved: true };
-      return;
-    }
-    if (fingers.size) return begin();
-    act = null;
-    const point = done.type === 'pin' && done.moved ? lift : done.type === 'map' && !done.moved && !guess.locked ? done.hold : null;
-    lift = null;
-    if (point && e.type === 'pointerup') place(point); else draw();
-  }
-  board.addEventListener('pointerup', finish);
-  board.addEventListener('pointercancel', finish);
-  board.addEventListener('wheel', (e) => {
-    e.preventDefault();
-    const hold = toMap(e.clientX, e.clientY);
-    eye.zoom = Math.min(MOST_ZOOM, Math.max(1, eye.zoom * Math.exp(-e.deltaY / 300)));
-    eye.x = hold[0] - (e.clientX - size.w / 2) * unit();
-    eye.y = hold[1] - (e.clientY - size.h / 2) * unit();
-    draw();
-  }, { passive: false });
-  // Safari zooms the page with this event, also when touch-action is none.
-  document.addEventListener('gesturestart', (e) => e.preventDefault());
-  new ResizeObserver(measure).observe(board);
 
   /* ---------- Events ---------- */
 
