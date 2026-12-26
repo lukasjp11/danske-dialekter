@@ -62,6 +62,13 @@
       if (ws) ping(); else open();
     }
 
+    // The browser can keep a page that you leave, with an open connection. The room must see that the player is gone.
+    function hide() {
+      if (!closed && ws) lost(ws);
+      clearTimeout(retry);
+    }
+    function show(e) { if (e.persisted && !closed && !ws) open(); }
+
     function close() {
       closed = true;
       clearTimeout(retry);
@@ -69,11 +76,15 @@
       clearInterval(beat);
       document.removeEventListener('visibilitychange', wake);
       window.removeEventListener('online', wake);
+      window.removeEventListener('pagehide', hide);
+      window.removeEventListener('pageshow', show);
       ws?.close();
     }
 
     document.addEventListener('visibilitychange', wake);
     window.addEventListener('online', wake);
+    window.addEventListener('pagehide', hide);
+    window.addEventListener('pageshow', show);
     open();
     return {
       send(message) {

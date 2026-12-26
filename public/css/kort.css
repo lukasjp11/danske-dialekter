@@ -3,11 +3,13 @@
 /* ---------- The sheet: A4 with a white edge of 5 mm ---------- */
 
 .sheet { --map: 196mm; width: 200mm; height: 286mm; display: flex; flex-direction: column; align-items: center; background: #fff; color: var(--ink); }
-.sheet header { width: 100%; height: 29mm; font: 400 44pt/27mm var(--hand); text-align: center; white-space: nowrap; }
+.sheet header { width: 100%; height: 29mm; display: flex; justify-content: center; padding-top: 3mm; }
+.sheet header img { height: 20mm; }
 .sheet .points { display: none; }
 .sheet .points b { margin-right: 1.5mm; font: 400 20pt/1 var(--hand); }
 .with-points .sheet { --map: 187mm; }
-.with-points header { height: 24mm; line-height: 24mm; }
+.with-points header { height: 24mm; padding-top: 2mm; }
+.with-points header img { height: 18mm; }
 .with-points .points { display: flex; justify-content: space-between; align-items: center; width: 100%; height: 15mm; margin: 0; padding: 0 4mm 2mm; font-size: 13pt; list-style: none; white-space: nowrap; }
 .no-towns .towns { display: none; }
 .sheet .bar { position: relative; z-index: 1; flex: none; width: 200mm; height: 3.6mm; border-radius: 2mm; background: var(--wood-dark); }
@@ -19,6 +21,7 @@
 
 /* Black and white: one grey tone shows the sea, and black lines show the zones. */
 .mono .sheet { color: #000; }
+.mono header img { filter: grayscale(1); }
 .mono .bar { height: .7mm; border-radius: 0; background: #000; }
 .mono .map { margin: 0; }
 .mono .sea, .mono .inset { fill: #d9d9d9; }

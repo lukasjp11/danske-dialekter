@@ -47,12 +47,14 @@
     return [...new Set(zones.flatMap(M.neighbours))].filter((zone) => !zones.includes(zone));
   }
 
-  /* pins: one for each player, or undefined. The closest pin gets one point more when there is an opponent. */
+  /* pins: one for each player, or undefined. The closest pin gets one point more when there is another pin.
+   * A player who comes late has no pins in the earlier rounds, so the points of those rounds stay the same. */
   function results(M, p, pins) {
     const list = pins.map((pin, player) => ({ player, ...(pin ? judge(M, p, pin) : { km: Infinity, hit: 0, to: null }) }));
+    const rivals = pins.filter(Boolean).length > 1;
     const best = Math.min(...list.map((r) => r.km));
     return list.map((r) => {
-      const closest = pins.length > 1 && r.km < Infinity && r.km - best < 0.5;
+      const closest = rivals && r.km < Infinity && r.km - best < 0.5;
       return { ...r, closest, points: r.hit + (closest ? 1 : 0) };
     });
   }

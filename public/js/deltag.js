@@ -11,8 +11,8 @@
 
   const app = document.getElementById('app');
   const saved = load();
-  let code = decodeURIComponent(location.search.slice(1)).toUpperCase();
-  if (!CODE.test(code)) code = '';
+  // Chat programs add their own text after the code, for example "&fbclid=".
+  let code = (/^\?([a-z]{4})(?![a-z])/i.exec(location.search)?.[1] || '').toUpperCase();
   let room = null;           // The connection.
   let last = null;           // The last message from the room.
   let me = null;
@@ -93,6 +93,8 @@
     if (used.includes(form.color) || form.color < 0) form.color = COLORS.findIndex((_, i) => !used.includes(i));
 
     const { phase, round } = last.screen;
+    // The game does not wait for an open form. The text in it is saved.
+    if (me && form.open && phase !== 'lobby') sendForm();
     if (!me || phase !== 'guess' || round !== guess.round) waiting = false;
     if (waiting && String(me.pin) === String(guess.at) && me.locked === guess.locked) waiting = false;
     if (waiting) {
@@ -117,7 +119,7 @@
     const known = code && last;
     const full = known && !me && used.length >= COLORS.length;
     return `<form class="sheet" data-form="join">
-      <h1>Dialektspillet</h1>
+      <h1><img src="logo/logo-on-dark.svg" width="300" height="105" alt="Dialektspillet"></h1>
       ${known ? `<p class="room">Spil <b>${code}</b></p>` : `<label for="code">Koden på skærmen</label>
       <input class="code" type="text" id="code" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="4 bogstaver" value="${code}">`}
       ${known && !full ? `<label for="name">Hvad hedder du?</label>
@@ -446,15 +448,19 @@
     join();
   });
 
-  document.addEventListener('submit', (e) => {
-    e.preventDefault();
-    const name = form.name.trim();
+  function sendForm() {
+    const name = form.name.trim() || me?.name;
     if (!last || !name) return;
     Object.assign(saved, { name, color: form.color });
     save();
     form.open = false;
     document.activeElement?.blur();
     if (!room.send({ t: 'join', name, color: form.color })) form.error = 'Der er ingen forbindelse. Prøv igen.';
+  }
+
+  document.addEventListener('submit', (e) => {
+    e.preventDefault();
+    sendForm();
     render();
   });
 

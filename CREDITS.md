@@ -11,6 +11,8 @@ The [MIT licence](LICENSE) is for the code only. The recordings, the texts, the 
 | Positions of the parishes | `tools/sogne.csv`, `public/js/map-data.js` | Wikidata | CC0 |
 | QR code library | `public/js/vendor/qrcode.js` | Kazuhiko Arase | MIT |
 | Andika font | `public/fonts/andika-*` | SIL International | SIL Open Font License |
+| Coast in the logo | `public/logo/` | Natural Earth | Public domain |
+| Letters in the logo | `public/logo/`, drawn from the Rubik font | The Rubik Project Authors | SIL Open Font License |
 | Kalam font | `public/fonts/kalam-*`, `public/js/chalk-letters.js` | Indian Type Foundry | SIL Open Font License |
 
 ## The recordings

@@ -1,3 +1,5 @@
+![Dialektspillet](.github/images/logo.png)
+
 # Dialektspillet
 
 A Danish dialect game for the TV. The TV plays a short clip of a person who speaks a dialect. The players use their phones to put a pin in a map of Denmark, where they think the person comes from. The closest pin gets the most points.

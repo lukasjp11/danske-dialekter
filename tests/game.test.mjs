@@ -167,6 +167,25 @@ test('a lost connection, a reload of the TV and a late player', { timeout: 45000
   assert.deepEqual(chrome.errors, []);
 });
 
+test('a phone with an open form follows the game, and a phone that leaves the page does not hold the round', { timeout: 40000 }, async () => {
+  const tv = await openTv();
+  const [ida, bo] = await Promise.all([joinPhone(tv.code, 'Ida'), joinPhone(`${tv.code}&fbclid=IwAR3tvx`, 'Bo')]);
+  await tv.until("document.querySelectorAll('.person').length === 2");
+  await bo.click('[data-action=rename]');
+  await bo.run("(() => { const i = document.querySelector('#name'); i.value = 'Bodil'; i.dispatchEvent(new Event('input', { bubbles: true })); })()");
+  await forward(tv);
+  await bo.until("!document.querySelector('.guess').hidden");
+  await tv.until("document.querySelector('.ready').innerText.includes('Bodil')");
+  await sleep(1000);
+  await bo.run("location.href = '/kort.html'; 1");
+  await ida.tap(...await spot(ida, 10, 56));
+  await ida.click('.lock');
+  await tv.until(`${SCENE} === 'answer'`);
+  await bo.run('history.back(); 1');
+  await bo.until("document.querySelector('.offline')?.hidden && document.body.innerText.includes('Du satte ingen nål')");
+  assert.deepEqual(chrome.errors, []);
+});
+
 test('the timer ends the round, and printed maps close the room', { timeout: 40000 }, async () => {
   const tv = await openTv();
   const ida = await joinPhone(tv.code, 'Ida');

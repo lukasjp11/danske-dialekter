@@ -45,6 +45,7 @@
   let loading = null;      // The recording that is on its way.
   let line = null;         // The connection to the room.
   let online = false;
+  let cut = false;         // The connection was there, or did not start, and the room tries again.
   let roster = [];         // The players as the room knows them.
   let told = '';           // The last screen that the room got.
   let allReady = 0;
@@ -297,7 +298,7 @@
       const played = state.played.includes(i);
       return `<button type="button"${played ? ' class="played"' : ''} data-action="pack" data-n="${i}" aria-pressed="${i === state.pack}" aria-label="Sæt ${i + 1}, ${ids.length} klip${played ? ', spillet' : ''}">Sæt<b>${i + 1}</b><span class="clips">${'<i></i>'.repeat(ids.length)}</span></button>`;
     }).join('');
-    return `<h1 class="title"><span class="write" style="--d:.2s">Dialektspillet</span></h1>
+    return `<h1 class="title"><img class="rise" style="--d:.2s" src="logo/logo-on-dark.svg" width="446" height="156" alt="Dialektspillet"></h1>
       <button type="button" class="info rise" style="--d:.5s" data-action="info" aria-label="Sådan spiller man">i</button>
       ${TRIAL ? `<p class="trial rise" style="--d:.5s">Prøvespil med ${PHRASES.size} sætninger</p>` : `<div class="packs rise" style="--d:.5s" role="group" aria-label="Sæt">${packs}</div>`}
       <div class="setup large">
@@ -534,15 +535,16 @@
       code, key, role: 'host',
       onStatus(on) {
         online = on;
+        cut = !on;
         told = '';
-        $('.offline').hidden = on || state.view !== 'play';
         if (!on) refreshPeople();
+        showOffline();
       },
       onMessage(message) {
         if (message.t === 'refused') {
-          // Another TV has the same code.
+          // Another TV has the same code. An old room that is deleted opens again with the code that the players have.
           line = null;
-          state.room = null;
+          if (message.reason === 'taken') state.room = null;
           return openRoom();
         }
         if (message.t === 'again') return actions.again();
@@ -551,11 +553,13 @@
     });
   }
 
+  function showOffline() { $('.offline').hidden = !cut || state.view !== 'play'; }
+
   function leaveRoom() {
     line?.send({ t: 'close' });
     line?.close();
     line = null;
-    online = false;
+    online = cut = false;
     roster = [];
     told = '';
     Object.assign(state, { room: null, players: [] });
@@ -779,6 +783,7 @@
     nav.innerHTML = linksFor(name);
     updatePlayer();
     tellPhones();
+    showOffline();
     if (again && !isNew) stage.querySelector(again)?.focus({ preventScroll: true });
   }
 
@@ -803,7 +808,6 @@
             ${hitTypes().map(([text, points]) => `<div><dt>${text}</dt><dd>${points} point</dd></div>`).join('')}
             <div class="extra"><dt>Tættest af alle</dt><dd>+1 ekstra</dd></div>
           </dl>
-          <p class="rights">Kort: © EuroGeographics for de administrative grænser</p>
         </div></div>
         <div class="rod"></div>
         <button type="button" class="close" data-action="closeInfo">Luk</button>
@@ -922,6 +926,7 @@
     stage.getBoundingClientRect();   // Place everything before the first movement.
     stage.classList.remove('booting');
     if (state.room) openRoom();
+    if (state.view === 'play') window.Room.keepAwake(true);
     render();
   });
 })();
