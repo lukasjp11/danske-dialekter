@@ -1,0 +1,27 @@
+name: Something does not work
+description: A bug in the game, on the TV, on a phone or in the printed maps
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: Tell me what you did, and what you expected. Du må gerne skrive på dansk.
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where?
+      multiple: true
+      options:
+        - The TV or PC
+        - The phone
+        - The printed maps
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Device and browser
+      placeholder: iPhone 15 with Safari

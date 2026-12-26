@@ -1,0 +1,24 @@
+name: A recording
+description: A mistake in a clip, a new recording, or a recording that I must remove
+labels: [recording]
+body:
+  - type: markdown
+    attributes:
+      value: "**No spoilers, please.** Do not write the place in the title. Du må gerne skrive på dansk."
+  - type: dropdown
+    id: type
+    attributes:
+      label: What is it about?
+      options:
+        - A mistake in the text, the sound or the place
+        - A new recording
+        - Please remove a recording
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Tell me more
+      description: For a mistake, write the pack and the number of the question. For a new recording, write the source and who owns it.
+    validations:
+      required: true

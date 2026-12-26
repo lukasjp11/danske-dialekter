@@ -1,18 +1,26 @@
 # Danske dialekter
 
-A Danish dialect game for the TV. The TV shows a sentence and plays a short clip of a person who says it. The players put a pin in a map of Denmark on their phones, or in a printed map. The closest pin gets the most points.
+A Danish dialect game for the TV. The TV plays a short clip of a person who speaks a dialect. The players use their phones to put a pin in a map of Denmark, where they think the person comes from. The closest pin gets the most points.
 
-The game has 4 packs with 10 sentences each. All have a recording. **Do not open `data/phrases.js` or `tjek.html` if you want to play. They contain the answers.**
+**[Play the game](https://danske-dialekter.danske-dialekter.workers.dev)** (in Danish, for 1 to 12 players)
+
+![The TV shows a sentence in dialect, and the phone shows a map with a pin](.github/images/question.webp)
+
+![The TV shows the answer and all the pins, and the phone shows the points](.github/images/answer.webp)
+
+I made the game for fun. It is free, it has no ads, and I do not earn money from it.
+
+The game has 4 packs with 10 clips each. **Do not open `data/phrases.js` or `tjek.html` if you want to play. They contain the answers.** The pictures are from the test game.
 
 ## Play
 
-1. Open the game on a PC and connect it to the TV with HDMI. Let the TV show the same as the PC.
+1. Open [the game](https://danske-dialekter.danske-dialekter.workers.dev) on a PC and connect it to the TV with HDMI. Let the TV show the same as the PC.
 2. Press F for full screen.
 3. Select a pack and a level, and click "Videre".
 4. Scan the QR code with each phone, or go to the address on the screen and write the four letters. There is space for 12 players.
 5. Click "Start spillet".
 
-The phones show only the map. Tap to put the pin, pinch to zoom, and drag the pin to move it. The round ends when all players have locked their pins, when the time is up, or when you click "Vis stedet". A phone that loses the connection comes back to the same place.
+The phones show only the map. Tap to put the pin, pinch to zoom, and drag the pin to move it. You can also zoom the map with the answer. The round ends when all players have locked their pins, when the time is up, or when you click "Vis stedet". A phone that loses the connection comes back to the same place.
 
 ### Printed maps
 
@@ -78,30 +86,23 @@ Open the game with the IP address of the computer, and not with `localhost`. The
 
 The TV owns the game and counts the points. A room only sends messages between the TV and the phones, and it deletes itself after 6 hours without a new screen. The phones get the other pins and the answer when the TV shows them.
 
-## Packs and clips
+## Packs, clips and map
 
 - `data/phrases.js` has the clips. A clip has a place (`lon`, `lat`) or an area (`omraade`) as its answer.
 - `data/packs.js` has the packs. To add a pack, add a list of 10 clip ids.
 - `tools/make_sounds.py` makes the sound file of each new clip.
+- `tools/build_map.py` makes `js/map-data.js`. `tools/areas.csv` puts the historical herreder of Svær together to the areas of Normal and Let.
 - A clip with `tjek: true` is a clip that nobody has listened to. A person who does not play opens `tjek.html`, listens to these clips and copies the result. The result does not contain the answers.
 
-## Sources
+## Sources and licence
 
-The sentences, the translations and the recordings come from these sites:
+The recordings and their texts come from two archives, and the archives own them:
 
-- [Peter Skautrup Centret, Aarhus University](https://jysk.au.dk/samlinger/baandsamling/dialektproever): transcribed recordings from all of Denmark
-- [dialekt.dk, University of Copenhagen](https://dialekt.ku.dk/dialektkort/): the dialect map, with transcribed recordings
+- [Peter Skautrup Centret, Aarhus University](https://jysk.au.dk/samlinger/baandsamling/dialektproever)
+- [dialekt.dk, University of Copenhagen](https://dialekt.ku.dk/dialektkort/)
 
-The spelling is simplified: signs for length, stød and nasal vowels are removed. `data/phrases.js` has the source of each sentence.
+Map: © EuroGeographics for the administrative boundaries. The areas come from Danish Wikipedia and Wikidata.
 
-The two archives own the recordings. The files in `lyd/` are copies with a higher and more equal sound level, made by `tools/make_sounds.py`.
+The code has the [MIT licence](LICENSE). The licence does not include the recordings, the texts, the map data or the fonts. [CREDITS.md](CREDITS.md) has the owner and the terms of each part.
 
-The map uses these sources:
-
-- [Eurostat GISCO](https://ec.europa.eu/eurostat/web/gisco): the coast, © EuroGeographics
-- [Wikidata](https://www.wikidata.org/): the positions of the parishes
-- [Danish Wikipedia](https://da.wikipedia.org/): the parishes in each herred, CC BY-SA
-
-The areas of Svær are the historical herreder. They are calculated from the parishes, so the borders are approximate. `tools/areas.csv` puts the herreder together to the areas of Normal and Let. `tools/build_map.py` makes `js/map-data.js`.
-
-The QR code comes from [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator), MIT. The fonts are Andika and Kalam, SIL Open Font License. `tools/make_chalk.py` makes the strokes of the chalk letters in `js/chalk-letters.js` from Kalam.
+Do you want to help? Read [CONTRIBUTING.md](CONTRIBUTING.md).
