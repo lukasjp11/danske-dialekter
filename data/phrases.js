@@ -15,7 +15,7 @@ window.PHRASES = (function () {
   }
 
   // omraade is the answer for a clip without an exact place: areas of the level "normal" in tools/areas.csv.
-  // tjek is for a clip that nobody has listened to. tjek.html shows these clips.
+  // tjek marks a clip that nobody has listened to.
   // klip is the part of the recording that plays before the guess, in seconds.
   // form is the loudness from 0 to 9, for the clip and for the full recording.
   return [

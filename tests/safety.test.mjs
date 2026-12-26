@@ -74,7 +74,7 @@ describe('safety', { concurrency: true }, () => {
   });
 
   test('the browser gets rules that stop foreign scripts', async () => {
-    for (const path of ['/', '/deltag', '/tjek', '/kort']) {
+    for (const path of ['/', '/deltag', '/kort']) {
       const { headers } = await fetch(SITE + path);
       const rules = headers.get('content-security-policy') || '';
       assert.match(rules, /script-src 'self'(;|$)/, path);

@@ -183,13 +183,18 @@ test('the timer ends the round, and printed maps close the room', { timeout: 400
   await ida.until("document.body.innerText.includes('Du satte ingen nål')");
   await tv.click('[data-action=finish]');
   await forward(tv);
-  await forward(tv);
   await tv.click('[data-action=paper]');
   await ida.until("document.body.innerText.includes('Spillet er slut')");
   assert.equal(await tv.run("document.querySelectorAll('.seat').length"), 3);
+  await tv.run("(() => { const i = document.querySelector('.seat input'); i.value = 'Klokkerne'; i.dispatchEvent(new Event('input', { bubbles: true })); })()");
   await forward(tv);
   await sleep(500);
   assert.equal(await tv.run("document.querySelector('.go').textContent"), 'Alle nåle er sat');
+  assert.equal(await tv.run("document.querySelector('.scores').innerText.replace(/\\s+/g, ' ').trim()"), '1 Klokkerne 2 Hold 2 3 Hold 3');
+  await tv.click('[data-action=finish]');
+  await forward(tv);
+  assert.equal(await tv.run(SCENE), 'teams');
+  assert.deepEqual(await tv.run("[...document.querySelectorAll('.view:not(.leaving) .seat input')].map((i) => i.value)"), ['Klokkerne', '', '']);
   assert.deepEqual(chrome.errors, []);
 });
 
@@ -209,15 +214,7 @@ test('a clip plays from its start to its end, and no more', { timeout: 40000 }, 
   await tv.until('player.paused');
   assert.ok(Math.abs(await tv.run('player.currentTime') - from) < 0.1, 'goes back to the start of the clip');
 
-  const check = await chrome.page(`${SITE}/tjek.html`, { width: 900, height: 900, first });
-  await check.click('.main');
-  const start = await check.run('PHRASES.filter((p) => p.tjek)[0]?.klip.fra');
-  if (start !== undefined) {
-    await check.click('.play');
-    await check.until('!player.paused && player.currentTime > 0');
-    assert.ok(Math.abs(await check.run('player.currentTime') - start) < 1);
-  }
-  for (const page of [tv, check]) assert.deepEqual(await page.run('blocked'), []);
+  assert.deepEqual(await tv.run('blocked'), []);
   assert.deepEqual(chrome.errors, []);
 });
 

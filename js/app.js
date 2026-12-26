@@ -100,6 +100,7 @@
   const markOf = (i) => (state.room ? initial(state.players[i].name) : i + 1);
   const many = () => names().length > FEW;
   const solo = () => names().length === 1;
+  const teamName = (i) => `Hold ${i + 1}`;
   const pinsOf = (id) => state.pins[id] || {};
   const scene = () => (state.view === 'play' ? state.stage : state.view);
 
@@ -126,7 +127,7 @@
     pack(el) { set({ pack: Number(el.dataset.n) }); },
     teams(el) {
       const n = Number(el.dataset.n);
-      set({ teams: Array.from({ length: n }, (_, i) => state.teams[i] || `Hold ${i + 1}`) });
+      set({ teams: Array.from({ length: n }, (_, i) => state.teams[i] || teamName(i)) });
     },
     level(el) {
       state.level = el.dataset.n;
@@ -151,8 +152,7 @@
     },
     finish() { stopSound(); end(); },
     resume() { set({ view: 'play' }); },
-    home() { stopSound(); set(fresh(state)); },
-    again() { if (state.view === 'end') set({ ...fresh(state), view: 'lobby' }); },
+    again() { if (state.view === 'end') set({ ...fresh(state), view: state.room ? 'lobby' : 'teams' }); },
     sound() { playSound(); },
     info() { openInfo(); },
     closeInfo() { closeInfo(); },
@@ -242,7 +242,7 @@
     if (state.view === 'start') return ['lobby', 'Videre', true];
     if (state.view === 'teams') return ['start', 'Start spillet', true];
     if (state.view === 'lobby') return ['start', 'Start spillet', state.players.length > 0];
-    if (state.view === 'end') return ['home', 'Nyt spil', true];
+    if (state.view === 'end') return ['again', 'Spil igen', true];
     if (state.stage === 'phrase' && state.room) return ['reveal', 'Vis stedet', true];
     if (state.stage === 'phrase') return ['place', solo() ? 'Sæt nålen' : 'Alle nåle er sat', true];
     if (state.stage === 'pins') return ['reveal', 'Vis stedet', Object.keys(pinsOf(phrase().id)).length > 0];
@@ -251,7 +251,6 @@
 
   /* ---------- Small parts ---------- */
 
-  const TICK = '<svg class="tick" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13.5l5.5 6L20.5 4"/></svg>';
   const badge = (i, cls = '') => `<span class="badge ${cls}" style="background:${COLORS[colorOf(i)]};color:${INK[colorOf(i)]}">${esc(markOf(i))}</span>`;
   const km = (n) => `${Math.round(n).toLocaleString('da-DK')} km`;
   const link = (action, text) => `<button type="button" class="link" data-action="${action}">${text}</button>`;
@@ -296,19 +295,21 @@
   function startView() {
     const packs = PACKS.map((ids, i) => {
       const played = state.played.includes(i);
-      return `<button type="button" data-action="pack" data-n="${i}" aria-pressed="${i === state.pack}" aria-label="Runde ${i + 1}, ${ids.length} klip${played ? ', spillet' : ''}"><span>Runde</span><b>${i + 1}</b><span>${ids.length} klip</span>${played ? TICK : ''}</button>`;
+      return `<button type="button"${played ? ' class="played"' : ''} data-action="pack" data-n="${i}" aria-pressed="${i === state.pack}" aria-label="Sæt ${i + 1}, ${ids.length} klip${played ? ', spillet' : ''}">Sæt<b>${i + 1}</b><span class="clips">${'<i></i>'.repeat(ids.length)}</span></button>`;
     }).join('');
     return `<h1 class="title"><span class="write" style="--d:.2s">Danske</span> <span class="write" style="--d:.7s">dialekter</span></h1>
       <button type="button" class="info rise" style="--d:.5s" data-action="info" aria-label="Sådan spiller man">i</button>
-      ${TRIAL ? `<p class="trial rise" style="--d:.5s">Prøvespil med ${PHRASES.size} sætninger</p>` : `<div class="packs rise" style="--d:.5s" role="group" aria-label="Runde">${packs}</div>`}
+      ${TRIAL ? `<p class="trial rise" style="--d:.5s">Prøvespil med ${PHRASES.size} sætninger</p>` : `<div class="packs rise" style="--d:.5s" role="group" aria-label="Sæt">${packs}</div>`}
       <div class="setup large">
         <h2 class="rise" style="--d:.6s">Sværhed</h2><div class="rise" style="--d:.6s">${options('level', 'Sværhed', Object.entries(LEVELS).map(([key, { name }]) => [key, name]), state.level)}</div>
       </div>`;
   }
 
+  const packTitle = () => `<h1 class="title"><span class="write" style="--d:.2s">${TRIAL ? 'Prøvespil' : `Sæt ${state.pack + 1}`}</span></h1>
+      <p class="who rise" style="--d:.4s">Hvem er med?</p>`;
+
   function lobbyView() {
-    return `<h1 class="title"><span class="write" style="--d:.2s">${TRIAL ? 'Prøvespil' : `Runde ${state.pack + 1}`}</span></h1>
-      <p class="who rise" style="--d:.4s">Hvem er med?</p>
+    return `${packTitle()}
       <div class="names">${nameList()}</div>
       <div class="setup rise" style="--d:.6s"><h2>Tid</h2>${options('time', 'Tid', TIMES, state.time)}</div>`;
   }
@@ -329,14 +330,14 @@
 
   function teamsView() {
     const n = state.teams.length;
-    const rows = state.teams.map((t, i) => `<div class="seat rise" style="--d:${(0.3 + i * 0.08).toFixed(2)}s">${badge(i, 'big')}<input data-team="${i}" value="${esc(t)}" maxlength="18" autocomplete="off" aria-label="Navn på hold ${i + 1}">${i === n - 1 && n > 1 ? `<button type="button" class="remove" data-action="teams" data-n="${n - 1}" aria-label="Fjern hold ${i + 1}">&#215;</button>` : '<span class="remove"></span>'}</div>`).join('');
+    const rows = state.teams.map((t, i) => `<div class="seat rise" style="--d:${(0.3 + i * 0.08).toFixed(2)}s">${badge(i, 'big')}<input data-team="${i}" value="${t === teamName(i) ? '' : esc(t)}" placeholder="${teamName(i)}" maxlength="18" autocomplete="off" aria-label="Navn på hold ${i + 1}">${i === n - 1 && n > 1 ? `<button type="button" class="remove" data-action="teams" data-n="${n - 1}" aria-label="Fjern hold ${i + 1}">&#215;</button>` : '<span class="remove"></span>'}</div>`).join('');
     const add = n < 4 ? `<button type="button" class="add rise" style="--d:${(0.3 + n * 0.08).toFixed(2)}s" data-action="teams" data-n="${n + 1}"><span aria-hidden="true">+</span>Tilføj hold</button>` : '';
-    return `<h1 class="title"><span class="write" style="--d:.2s">Hvem er med?</span></h1>
+    return `${packTitle()}
       <div class="seats">${rows}${add}</div>`;
   }
 
   function phraseView(p) {
-    return `<p class="counter rise" style="--d:.15s">${TRIAL ? '' : `Runde ${state.pack + 1}: `}${state.pos + 1} af ${state.order.length}</p>
+    return `<p class="counter rise" style="--d:.15s">${TRIAL ? '' : `Sæt ${state.pack + 1}: `}${state.pos + 1} af ${state.order.length}</p>
       ${state.room && state.time ? '<p class="clock rise" style="--d:.15s"></p>' : ''}
       <div class="sentence"><h1 class="fit">${written(p.tekst, 0.35, 0.13)}</h1></div>
       ${player(p, p.klip.form)}
@@ -856,7 +857,8 @@
 
   document.addEventListener('input', (e) => {
     if (!e.target.matches('[data-team]')) return;
-    state.teams[e.target.dataset.team] = e.target.value;
+    const i = Number(e.target.dataset.team);
+    state.teams[i] = e.target.value.trim() || teamName(i);
     save();
   });
 
