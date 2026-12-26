@@ -1,0 +1,75 @@
+/* The phone of a player. Load it after base.css. */
+
+html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
+body { position: fixed; inset: 0; background: var(--board); color: var(--chalk); font-size: 18px; -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
+#app { height: 100%; }
+
+.panel { height: 100%; overflow-y: auto; }
+.sheet { display: flex; flex-direction: column; min-height: 100%; max-width: 460px; margin: 0 auto; padding: calc(28px + env(safe-area-inset-top)) calc(24px + env(safe-area-inset-right)) calc(24px + env(safe-area-inset-bottom)) calc(24px + env(safe-area-inset-left)); }
+h1 { color: var(--yellow); font: 400 44px/1.15 var(--hand); }
+.room { margin-top: 6px; color: var(--chalk-soft); }
+.room b { color: var(--chalk); letter-spacing: .14em; }
+.pick legend { padding: 0; }
+.sheet label, .pick legend { color: var(--chalk-soft); }
+.sheet label { display: block; margin-top: 26px; }
+.sheet input[type=text] { display: block; width: 100%; padding: 2px 4px; border: 0; border-bottom: 3px solid var(--chalk-line); border-radius: 0; outline: none; background: transparent; color: var(--chalk); font: 400 36px/1.4 var(--hand); }
+.sheet input[type=text]:focus { border-color: var(--yellow); }
+.sheet input.code { font: 700 38px/1.4 var(--font); letter-spacing: .3em; text-transform: uppercase; }
+.pick { margin: 26px 0 0; padding: 0; border: 0; }
+.heads { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; max-width: 360px; margin-top: 10px; }
+.heads button { aspect-ratio: 1; padding: 0; border: 0; border-radius: 50%; background: radial-gradient(circle at 36% 30%, rgb(255 255 255 / .5), transparent 45%), radial-gradient(circle at 36% 30%, transparent 45%, rgb(0 0 0 / .42)), var(--c); }
+.heads button:disabled { opacity: .18; }
+.heads button[aria-pressed=true] { outline: 4px solid var(--yellow); outline-offset: 3px; }
+.error { margin-top: 18px; color: var(--yellow); }
+.button { width: 100%; min-height: 58px; margin-top: auto; border: 3px solid var(--ink); border-radius: 12px; background: var(--yellow); color: var(--ink); font-size: 23px; font-weight: 700; }
+.push { flex: 1; min-height: 28px; }
+.button:disabled { opacity: .4; }
+.link { align-self: center; min-height: 44px; margin-top: 10px; padding: 0 12px; border: 0; background: transparent; color: var(--chalk-soft); font-size: 17px; text-decoration: underline; text-underline-offset: 4px; }
+
+.hello { display: flex; align-items: center; gap: 18px; margin-top: 26px; font: 400 34px/1.2 var(--hand); overflow-wrap: anywhere; }
+.badge { flex: none; display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; background: var(--c); color: var(--i); font: 700 27px/1 var(--font); }
+.how { display: grid; gap: 14px; margin-top: 34px; color: var(--chalk-soft); }
+.how li { padding-left: 18px; border-left: 3px solid var(--chalk-line); }
+.wait { margin-top: 34px; }
+
+/* ---------- The guess: only the map and a small button ---------- */
+
+.guess { position: relative; height: 100%; background: #A9CBD9; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.guess .map { position: absolute; inset: 0; width: 100%; height: 100%; }
+.guess .towns text { font-size: calc(var(--u) * var(--label)); stroke-width: calc(var(--u) * 2.4px); }
+.guess .towns circle { r: calc(var(--u) * 1.4px); }
+.lock { position: absolute; right: calc(16px + env(safe-area-inset-right)); bottom: calc(18px + env(safe-area-inset-bottom)); min-width: 84px; min-height: 48px; padding: 0 22px; border: 3px solid var(--ink); border-radius: 99px; background: var(--yellow); color: var(--ink); font-size: 20px; font-weight: 700; box-shadow: 0 4px 12px rgb(29 26 20 / .35); touch-action: manipulation; }
+.lock[hidden] { display: none; }
+.lock[aria-pressed=true] { border-color: var(--chalk); background: var(--board); color: var(--chalk); }
+.offline { position: fixed; z-index: 5; left: 50%; top: calc(12px + env(safe-area-inset-top)); padding: 7px 16px; border-radius: 99px; background: var(--ink); color: var(--chalk); font-size: 15px; transform: translateX(-50%); }
+.offline[hidden] { display: none; }
+
+/* ---------- The answer: the points, and the map with all pins ---------- */
+
+.answer { display: flex; flex-direction: column; height: 100%; padding-top: env(safe-area-inset-top); }
+.result { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 8px 18px; text-align: center; }
+.result h1 { color: var(--chalk); font-size: clamp(24px, 7.5vw, 34px); overflow-wrap: anywhere; }
+.result .points { color: var(--yellow); font: 400 clamp(40px, 15vw, 68px)/1.15 var(--hand); }
+.result .far { color: var(--chalk-soft); }
+.small-map { flex: none; width: min(100vw, 70dvh * .81818); aspect-ratio: 306 / 374; margin: 0 auto; border-top: 5px solid var(--wood); }
+.small-map .towns { display: none; }
+.small-map .ray { opacity: .5; }
+.small-map .ray.mine { stroke-width: 2.6; stroke-dasharray: none; opacity: 1; }
+
+.ranks { display: grid; gap: 2px; margin-top: 26px; }
+.ranks li { display: flex; align-items: center; gap: 14px; padding: 8px 4px; border-top: 2px solid var(--chalk-line); font-size: 20px; }
+.ranks li.mine { color: var(--yellow); }
+.ranks .badge { width: 34px; height: 34px; font-size: 18px; }
+.ranks b { margin-left: auto; font-weight: 700; }
+.ranks span:nth-child(2) { overflow-wrap: anywhere; }
+
+@media (orientation: landscape) and (max-height: 560px) {
+  .answer { flex-direction: row; }
+  .small-map { width: auto; height: 100%; margin: 0; border-top: 0; border-left: 5px solid var(--wood); }
+  .result h1 { font-size: 30px; }
+  .result .points { font-size: 56px; }
+}
+
+.target { animation: pop .5s cubic-bezier(.3, 1.45, .45, 1) .3s both; transform-box: fill-box; transform-origin: center; }
+@keyframes pop { from { opacity: 0; transform: scale(.3); } }
+@media (prefers-reduced-motion: reduce) { .target { animation: none; } }

@@ -26,7 +26,7 @@
 
   /* The game and the printed maps must have the same level. A game that is in progress keeps its level. */
   function saveLevel() {
-    if (game.view && game.view !== 'start') return;
+    if (game.view && !['start', 'teams', 'lobby'].includes(game.view)) return;
     try { localStorage.setItem(STORE, JSON.stringify({ order: [], ...game, level })); } catch { /* The sheets still show the level. */ }
   }
 

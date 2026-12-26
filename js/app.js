@@ -4,12 +4,15 @@
   // "?test" plays a short game with sentences that are not in the real game.
   const TRIAL = new URLSearchParams(location.search).has('test');
   const PHRASES = new Map(window.PHRASES.filter((p) => Boolean(p.test) === TRIAL).map((p) => [p.id, p]));
-  const { LEVELS, STANDARD, project, unproject, distance, width: WIDTH, height: HEIGHT } = window.DKMap;
+  const PACKS = TRIAL ? [[...PHRASES.keys()]] : window.PACKS;
+  const { LEVELS, STANDARD, project, unproject, width: WIDTH, height: HEIGHT } = window.DKMap;
+  const { answerZones, neighbours } = window.Rules;
   const STORE = `hvor-snakker-de-saadan${TRIAL ? '-test' : ''}`;
-  const COLORS = ['#D7263D', '#F5B700', '#1E8E5A', '#7B3FA0'];
-  const INK = ['#fff', '#111', '#fff', '#fff'];
+  const { COLORS, INK, SHINE, esc, initial, marker } = window.Pins;
   const VOLUME = 'hvor-snakker-de-saadan-lydstyrke';
   const NUMBERS_FROM = 20;      // Points. More chalk marks than this are too small to read.
+  const FEW = 4;                // Players. More than this need the small rows, and only the closest pins get a distance.
+  const TIMES = [[0, 'Ingen'], [45, '45 sek'], [90, '90 sek']];
   const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
 
   /*
@@ -18,6 +21,8 @@
    */
   const SCENES = {
     start: { board: [44, 36, 890, 810], map: 'side', ledge: [80, 846, 500, 100], go: [1312, 790, 234], links: [966, 806, 326] },
+    teams: { board: [44, 36, 890, 810], map: 'side', ledge: [80, 846, 500, 100], go: [1312, 790, 234], links: [966, 806, 326] },
+    lobby: { board: [44, 36, 890, 810], map: 'none', ledge: [80, 846, 500, 100], go: [1312, 790, 234], links: [966, 806, 326] },
     phrase: { board: [44, 36, 890, 810], map: 'side', ledge: [80, 846, 500, 100], go: [1206, 790, 340], links: [966, 806, 220] },
     pins: { board: [135, 36, 560, 660], map: 'big', ledge: [171, 696, 320, 50], go: [135, 738, 560], links: [135, 834, 560] },
     answer: { board: [44, 36, 890, 810], map: 'side', ledge: [80, 846, 500, 100], go: [1206, 790, 340], links: [966, 806, 220] },
@@ -37,16 +42,31 @@
   let changedAt = 0;
   let infoOpen = false;
   let drawnPins = {};
+  let line = null;         // The connection to the room.
+  let online = false;
+  let roster = [];         // The players as the room knows them.
+  let told = '';           // The last screen that the room got.
+  let allReady = 0;
 
   function fresh(keep = {}) {
-    return { view: 'start', stage: 'phrase', order: [], pos: 0, team: 0, pins: {}, done: [], seen: keep.seen || [], teams: keep.teams || ['Hold 1', 'Hold 2', 'Hold 3'], level: keep.level || STANDARD };
+    const played = keep.played || [];
+    return { view: 'start', stage: 'phrase', order: [], pos: 0, team: 0, pins: {}, done: [], played, pack: nextPack(played), teams: keep.teams || ['Hold 1', 'Hold 2', 'Hold 3'], level: keep.level || STANDARD, room: keep.room || null, players: keep.players || [], time: keep.time || 0, ends: 0 };
+  }
+
+  /* The first pack that is not played. When all are played, the one that was played first. */
+  function nextPack(played) {
+    const n = PACKS.findIndex((_, i) => !played.includes(i));
+    return n < 0 ? played[0] : n;
   }
 
   function load() {
     try {
       const saved = JSON.parse(localStorage.getItem(STORE));
-      if (saved && Array.isArray(saved.order) && saved.order.every((id) => PHRASES.has(id))) {
-        return { ...fresh(), ...saved, level: LEVELS[saved.level] ? saved.level : STANDARD };
+      if (saved) {
+        saved.level = LEVELS[saved.level] ? saved.level : STANDARD;
+        // A game continues only when its sentences are still in the same pack.
+        const same = PACKS[saved.pack] && saved.order.every((id) => PACKS[saved.pack].includes(id));
+        return same ? { ...fresh(saved), ...saved } : fresh(saved);
       }
     } catch { /* A damaged state starts a new game. */ }
     return fresh();
@@ -71,40 +91,22 @@
     return a;
   }
 
-  const esc = (t) => String(t).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
   const phrase = () => PHRASES.get(state.order[state.pos]);
-  const place = (p) => [p.lon, p.lat];
   const hitTypes = () => [['Rigtigt område', 3], ['Naboområde', 2], [`Max ${M.within} km væk`, 1]];
-  const solo = () => state.teams.length === 1;
+  /* With phones, the players come from the room. Without phones, they are the teams that you write on the board. */
+  const names = () => (state.room ? state.players.map((p) => p.name) : state.teams);
+  const colorOf = (i) => (state.room ? state.players[i].color : i);
+  const markOf = (i) => (state.room ? initial(state.players[i].name) : i + 1);
+  const many = () => names().length > FEW;
+  const solo = () => names().length === 1;
   const pinsOf = (id) => state.pins[id] || {};
   const scene = () => (state.view === 'play' ? state.stage : state.view);
 
-  /* 3 for the correct zone, 2 for a neighbour zone, 1 for a pin that is close enough. */
-  function accuracy(pin, target, km) {
-    const zone = M.zoneAt(target), mine = M.zoneAt(pin), near = M.neighbours(zone);
-    // A place without a zone, or an island without neighbours, uses a distance of a similar size.
-    if (zone < 0 ? km <= 10 : mine === zone) return 3;
-    if (near.length ? near.includes(mine) : km <= 25) return 2;
-    return km <= M.within ? 1 : 0;
-  }
-
-  function results(id) {
-    const target = place(PHRASES.get(id));
-    const list = state.teams.map((_, team) => {
-      const pin = pinsOf(id)[team];
-      const km = pin ? distance(pin, target) : Infinity;
-      return { team, km, hit: pin ? accuracy(pin, target, km) : 0 };
-    });
-    const best = Math.min(...list.map((r) => r.km));
-    return list.map((r) => {
-      const closest = !solo() && r.km < Infinity && r.km - best < 0.5;
-      return { ...r, closest, points: r.hit + (closest ? 1 : 0) };
-    });
-  }
+  const results = (id) => window.Rules.results(M, PHRASES.get(id), names().map((_, i) => pinsOf(id)[i]));
 
   function scores() {
-    const sum = state.teams.map(() => 0);
-    for (const id of state.done) results(id).forEach((r) => { sum[r.team] += r.points; });
+    const sum = names().map(() => 0);
+    for (const id of state.done) results(id).forEach((r) => { sum[r.player] += r.points; });
     return sum;
   }
 
@@ -112,11 +114,15 @@
 
   const actions = {
     start() {
-      const ids = [...PHRASES.keys()];
-      const seen = state.seen.length < ids.length ? state.seen : [];
-      const order = [...shuffle(ids.filter((id) => !seen.includes(id))), ...shuffle(seen)];
-      set({ ...fresh({ ...state, seen }), order, view: 'play' });
+      set({ ...fresh(state), pack: state.pack, order: shuffle(PACKS[state.pack]), view: 'play', game: Date.now().toString(36) });
+      window.Room.keepAwake(true);
     },
+    lobby() { openRoom(); set({ view: 'lobby' }); },
+    paper() { leaveRoom(); set({ view: 'teams' }); },
+    setup() { set({ view: 'start' }); },
+    time(el) { set({ time: Number(el.dataset.n) }); },
+    remove(el) { line?.send({ t: 'remove', id: el.dataset.id }); },
+    pack(el) { set({ pack: Number(el.dataset.n) }); },
     teams(el) {
       const n = Number(el.dataset.n);
       set({ teams: Array.from({ length: n }, (_, i) => state.teams[i] || `Hold ${i + 1}`) });
@@ -130,8 +136,8 @@
     back() { set({ stage: 'phrase' }); },
     team(el) { set({ team: Number(el.dataset.n) }); },
     reveal() {
-      const id = phrase().id;
-      set({ stage: 'answer', done: [...state.done, id], seen: [...new Set([...state.seen, id])] });
+      if (state.room) stopSound();
+      set({ stage: 'answer', done: [...state.done, phrase().id] });
     },
     fix() {
       stopSound();
@@ -139,10 +145,10 @@
     },
     next() {
       stopSound();
-      if (state.pos + 1 >= state.order.length) set({ view: 'end' });
-      else set({ pos: state.pos + 1, stage: 'phrase', team: 0 });
+      if (state.pos + 1 >= state.order.length) end();
+      else set({ pos: state.pos + 1, stage: 'phrase', team: 0, ends: 0 });
     },
-    finish() { stopSound(); set({ view: 'end' }); },
+    finish() { stopSound(); end(); },
     resume() { set({ view: 'play' }); },
     home() { stopSound(); set(fresh(state)); },
     sound() { playSound(); },
@@ -153,6 +159,12 @@
       else document.documentElement.requestFullscreen().catch(() => {});
     }
   };
+
+  /* A pack counts as played when at least half of its answers are known. */
+  function end() {
+    const known = state.done.length * 2 >= state.order.length;
+    set({ view: 'end', played: known ? [...state.played.filter((n) => n !== state.pack), state.pack] : state.played });
+  }
 
   function stopSound() { sound.pause(); sound.currentTime = 0; }
 
@@ -176,6 +188,11 @@
     if (!sound.paused) return sound.pause();
     if (sound.currentTime < from || sound.currentTime >= to - 0.05) sound.currentTime = from;
     sound.play().catch(updatePlayer);
+    // The time starts when the players hear the clip.
+    if (state.room && state.stage === 'phrase' && state.time && !state.ends) {
+      state.ends = Date.now() + state.time * 1000;
+      save();
+    }
     requestAnimationFrame(follow);
   }
 
@@ -212,8 +229,11 @@
 
   /* [action, text, can it be used now] */
   function primary() {
-    if (state.view === 'start') return ['start', 'Start spillet', true];
+    if (state.view === 'start') return ['lobby', 'Videre', true];
+    if (state.view === 'teams') return ['start', 'Start spillet', true];
+    if (state.view === 'lobby') return ['start', 'Start spillet', state.players.length > 0];
     if (state.view === 'end') return ['home', 'Nyt spil', true];
+    if (state.stage === 'phrase' && state.room) return ['reveal', 'Vis stedet', true];
     if (state.stage === 'phrase') return ['place', solo() ? 'Sæt nålen' : 'Alle nåle er sat', true];
     if (state.stage === 'pins') return ['reveal', 'Vis stedet', Object.keys(pinsOf(phrase().id)).length > 0];
     return ['next', state.pos + 1 < state.order.length ? 'Næste' : solo() ? 'Vis resultatet' : 'Vis vinderen', true];
@@ -221,7 +241,8 @@
 
   /* ---------- Small parts ---------- */
 
-  const badge = (i, cls = '') => `<span class="badge ${cls}" style="background:${COLORS[i]};color:${INK[i]}">${i + 1}</span>`;
+  const TICK = '<svg class="tick" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13.5l5.5 6L20.5 4"/></svg>';
+  const badge = (i, cls = '') => `<span class="badge ${cls}" style="background:${COLORS[colorOf(i)]};color:${INK[colorOf(i)]}">${esc(markOf(i))}</span>`;
   const km = (n) => `${Math.round(n).toLocaleString('da-DK')} km`;
   const link = (action, text) => `<button type="button" class="link" data-action="${action}">${text}</button>`;
 
@@ -246,8 +267,8 @@
 
   function scoreRow(gained) {
     const sum = scores();
-    const numbers = Math.max(...sum) >= NUMBERS_FROM;
-    return `<div class="scores">${state.teams.map((t, i) => {
+    const numbers = many() || Math.max(...sum) >= NUMBERS_FROM;
+    return `<div class="scores${many() ? ' many' : ''}">${names().map((t, i) => {
       const g = gained ? gained[i] : 0;
       return `<div class="score">${badge(i)}<span class="name">${esc(t)}</span><span class="marks">${numbers ? `<b class="sum">${sum[i]}</b>` : tally(sum[i], g, 1.7)}${g ? `<b class="gain pop" style="--d:2.1s">+${g}</b>` : ''}</span></div>`;
     }).join('')}</div>`;
@@ -260,23 +281,53 @@
 
   /* ---------- Views ---------- */
 
+  const options = (action, label, list, current) => `<div class="choice" role="group" aria-label="${label}">${list.map(([n, text]) => `<button type="button" data-action="${action}" data-n="${n}" aria-pressed="${n === current}">${text}</button>`).join('')}</div>`;
+
   function startView() {
+    const packs = PACKS.map((_, i) => [i, `${i + 1}${state.played.includes(i) ? `${TICK}<span class="hidden">, spillet</span>` : ''}`]);
+    return `<h1 class="title"><span class="write" style="--d:.2s">Danske</span> <span class="write" style="--d:.7s">dialekter</span></h1>
+      <button type="button" class="info rise" style="--d:.5s" data-action="info" aria-label="Sådan spiller man">i</button>
+      <div class="setup large">
+        <h2 class="rise" style="--d:.5s">Pakke</h2>${TRIAL ? `<p class="trial rise" style="--d:.5s">Prøvespil med ${PHRASES.size} sætninger</p>` : `<div class="rise" style="--d:.5s">${options('pack', 'Pakke', packs, state.pack)}</div>`}
+        <h2 class="rise" style="--d:.6s">Sværhed</h2><div class="rise" style="--d:.6s">${options('level', 'Sværhed', Object.entries(LEVELS).map(([key, { name }]) => [key, name]), state.level)}</div>
+      </div>`;
+  }
+
+  function lobbyView() {
+    return `<h1 class="title"><span class="write" style="--d:.2s">${TRIAL ? 'Prøvespil' : `Pakke ${state.pack + 1}`}</span></h1>
+      <p class="who rise" style="--d:.4s">Hvem er med?</p>
+      <div class="names">${nameList()}</div>
+      <div class="setup rise" style="--d:.6s"><h2>Tid</h2>${options('time', 'Tid', TIMES, state.time)}</div>`;
+  }
+
+  function nameList() {
+    if (!online && !state.players.length) return '<p class="empty">Ingen forbindelse. Telefoner virker kun, når spillet er på nettet.</p>';
+    if (!state.players.length) return '<p class="empty">Scan koden med telefonen</p>';
+    return state.players.map((p, i) => `<div class="person${isOnline(p) ? '' : ' away'}">${badge(i, 'mid')}<span class="name">${esc(p.name)}</span><button type="button" class="remove" data-action="remove" data-id="${p.id}" aria-label="Fjern ${esc(p.name)}">&#215;</button></div>`).join('');
+  }
+
+  const inRoster = (p) => roster.find((r) => r.id === p.id);
+  const isOnline = (p) => Boolean(inRoster(p)?.online);
+
+  /* Who has locked the pin. The board does not show where the pins are. */
+  function readyList() {
+    return state.players.map((p, i) => `<div class="score${inRoster(p)?.locked ? '' : ' waiting'}">${badge(i)}<span class="name">${esc(p.name)}</span></div>`).join('');
+  }
+
+  function teamsView() {
     const n = state.teams.length;
     const rows = state.teams.map((t, i) => `<div class="seat rise" style="--d:${(0.3 + i * 0.08).toFixed(2)}s">${badge(i, 'big')}<input data-team="${i}" value="${esc(t)}" maxlength="18" autocomplete="off" aria-label="Navn på hold ${i + 1}">${i === n - 1 && n > 1 ? `<button type="button" class="remove" data-action="teams" data-n="${n - 1}" aria-label="Fjern hold ${i + 1}">&#215;</button>` : '<span class="remove"></span>'}</div>`).join('');
     const add = n < 4 ? `<button type="button" class="add rise" style="--d:${(0.3 + n * 0.08).toFixed(2)}s" data-action="teams" data-n="${n + 1}"><span aria-hidden="true">+</span>Tilføj hold</button>` : '';
-    const levels = Object.entries(LEVELS).map(([key, { name }]) => `<button type="button" data-action="level" data-n="${key}" aria-pressed="${key === state.level}">${name}</button>`).join('');
-    return `<h1 class="title"><span class="write" style="--d:.2s">Danske</span> <span class="write" style="--d:.7s">dialekter</span></h1>
-      ${TRIAL ? `<p class="trial rise" style="--d:.9s">Prøvespil med ${PHRASES.size} sætninger</p>` : ''}
-      <button type="button" class="info rise" style="--d:.5s" data-action="info" aria-label="Sådan spiller man">i</button>
-      <div class="seats">${rows}${add}</div>
-      <div class="levels rise" style="--d:.7s" role="group" aria-label="Sværhed">${levels}</div>`;
+    return `<h1 class="title"><span class="write" style="--d:.2s">Hvem er med?</span></h1>
+      <div class="seats">${rows}${add}</div>`;
   }
 
   function phraseView(p) {
-    return `<p class="counter rise" style="--d:.15s">${state.pos + 1} af ${state.order.length}</p>
+    return `<p class="counter rise" style="--d:.15s">${TRIAL ? '' : `Pakke ${state.pack + 1}: `}${state.pos + 1} af ${state.order.length}</p>
+      ${state.room && state.time ? '<p class="clock rise" style="--d:.15s"></p>' : ''}
       <div class="sentence"><h1 class="fit">${written(p.tekst, 0.35, 0.13)}</h1></div>
       ${player(p, p.klip.form)}
-      ${scoreRow()}`;
+      ${state.room ? `<div class="scores ready${many() ? ' many' : ''}">${readyList()}</div>` : scoreRow()}`;
   }
 
   function pinsView(p) {
@@ -300,7 +351,7 @@
           <div><h2>På dialekt</h2><p class="dialect">${esc(p.tekst)}</p></div>
           <div><h2>Historien</h2><p>${esc(p.fakta)}</p></div>
         </div>
-        ${player(p, p.form)}
+        <div class="recording">${player(p, p.form)}<p class="source rise" style="--d:1s">Optagelse: ${esc(p.fra.kilde)}</p></div>
       </div></div>
       ${scoreRow(gained)}`;
   }
@@ -324,7 +375,7 @@
     if (solo()) return soloEndView();
     const sum = scores();
     const top = Math.max(...sum);
-    const winners = state.teams.filter((_, i) => sum[i] === top).map(esc);
+    const winners = names().filter((_, i) => sum[i] === top).map(esc);
     const title = !state.done.length ? 'Ingen point endnu' : winners.length > 1 ? `Uafgjort: ${winners.join(' og ')}` : `${winners[0]} vinder`;
     const ranked = sum.map((s, i) => ({ s, i })).sort((a, b) => b.s - a.s);
     const last = ranked.length - 1;
@@ -332,32 +383,31 @@
     const rows = ranked.map(({ s, i }, rank) => {
       const delay = 0.5 + (last - rank) * 0.55;
       const strokes = s ? tally(s, s, delay + 0.2, Math.min(0.12, 1.4 / s)) : '<span class="none">0</span>';
-      const marks = top >= NUMBERS_FROM ? `<b class="sum">${s} point</b>` : strokes;
-      return `<li class="rise ${s === top && state.done.length ? 'first' : ''}" style="--d:${delay.toFixed(2)}s">${badge(i, 'big')}<span class="name">${esc(state.teams[i])}</span><span class="marks">${marks}</span></li>`;
+      const marks = many() || top >= NUMBERS_FROM ? `<b class="sum">${s} point</b>` : strokes;
+      return `<li class="rise ${s === top && state.done.length ? 'first' : ''}" style="--d:${delay.toFixed(2)}s">${badge(i, 'big')}<span class="name">${esc(names()[i])}</span><span class="marks">${marks}</span></li>`;
     }).join('');
-    return `<div class="winner"><h1 class="fit"><span class="write" style="--d:${(0.7 + last * 0.55).toFixed(2)}s">${title}</span></h1></div><ol class="final">${rows}</ol>`;
+    return `<div class="winner"><h1 class="fit"><span class="write" style="--d:${(0.7 + last * 0.55).toFixed(2)}s">${title}</span></h1></div><ol class="final${many() ? ' many' : ''}" style="--rows:${Math.ceil(ranked.length / 2)}">${rows}</ol>`;
   }
 
-  const VIEWS = { start: startView, phrase: () => phraseView(phrase()), pins: () => pinsView(phrase()), answer: () => answerView(phrase()), end: endView };
+  const VIEWS = { start: startView, lobby: lobbyView, teams: teamsView, phrase: () => phraseView(phrase()), pins: () => pinsView(phrase()), answer: () => answerView(phrase()), end: endView };
 
   const PRINTER = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 8V3h10v5M7 17H4a1 1 0 0 1-1-1v-6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v6a1 1 0 0 1-1 1h-3M7 14h10v7H7z"/></svg>';
   const CORNERS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg>';
 
   function linksFor(name) {
     if (name === 'start') {
-      return `<a class="link" href="kort.html${location.search}">${PRINTER}<span>Print kortene</span></a>
-        <button type="button" class="link" data-action="fullscreen">${CORNERS}<span>Fuld skærm</span></button>`;
+      return `<button type="button" class="link" data-action="fullscreen">${CORNERS}<span>Fuld skærm</span></button>`;
     }
+    if (name === 'lobby') return link('setup', 'Tilbage') + link('paper', 'Spil uden telefoner');
+    if (name === 'teams') return `${link('setup', 'Tilbage')}<a class="link" href="kort.html${location.search}">${PRINTER}<span>Print kortene</span></a>`;
     if (name === 'phrase') return link('finish', 'Stop spil');
     if (name === 'pins') return link('back', 'Tilbage') + link('finish', 'Stop spil');
+    if (name === 'answer' && state.room) return link('finish', 'Stop spil');
     if (name === 'answer') return link('fix', solo() ? 'Ret nålen' : 'Ret nålene') + link('finish', 'Stop spil');
     return state.done.length < state.order.length ? link('resume', 'Fortsæt spillet') : '';
   }
 
   /* ---------- The stage ---------- */
-
-  // The light and the shadow of the round pin heads.
-  const SHINE = `<defs><radialGradient id="shine" cx=".36" cy=".3" r=".75"><stop offset="0" stop-color="#fff" stop-opacity=".5"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-opacity=".42"/></radialGradient></defs>`;
 
   function speaker(loud) {
     return `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 4V5L7 9z"/>${loud ? '<path class="waves" d="M15 9.2a4 4 0 0 1 0 5.6M17.6 6.4a8 8 0 0 1 0 11.2"/>' : ''}</svg>`;
@@ -369,7 +419,14 @@
       <div class="paper"><div class="map-inner"></div></div>
       <div class="rod bottom"></div>
     </div>
+    <div class="poster" aria-hidden="true">
+      <div class="rod"><svg class="cord" viewBox="0 0 560 60" preserveAspectRatio="none"><path d="M26 60L280 7L534 60"/></svg><i class="nail"></i></div>
+      <div class="code-paper"><div class="qr"></div><p class="code"></p></div>
+      <div class="rod"></div>
+      <p class="address"></p>
+    </div>
     <div class="board"></div>
+    <p class="offline" role="status" hidden>Forbindelsen er væk. Prøver igen …</p>
     <div class="ledge"><i class="chalk white"></i><i class="chalk yellow"></i><i class="eraser"></i><i class="dust"></i><i class="chalk pink"></i></div>
     <nav class="links"></nav>
     <button type="button" class="go"></button>
@@ -451,6 +508,135 @@
     }
   }
 
+  /* ---------- The room ---------- */
+
+  function openRoom() {
+    if (line) return;
+    state.room ||= { code: window.Room.newCode(), key: window.Room.newKey() };
+    const { code, key } = state.room;
+    drawPoster(code);
+    line = window.Room.connect({
+      code, key, role: 'host',
+      onStatus(on) {
+        online = on;
+        told = '';
+        $('.offline').hidden = on || state.view !== 'play';
+        if (!on) refreshPeople();
+      },
+      onMessage(message) {
+        if (message.t === 'refused') {
+          // Another TV has the same code.
+          line = null;
+          state.room = null;
+          return openRoom();
+        }
+        hear(message);
+      }
+    });
+  }
+
+  function leaveRoom() {
+    line?.send({ t: 'close' });
+    line?.close();
+    line = null;
+    online = false;
+    roster = [];
+    told = '';
+    Object.assign(state, { room: null, players: [] });
+  }
+
+  const round = () => `${state.game}-${state.pos}`;
+
+  function hear(message) {
+    roster = message.players;
+    const player = ({ id, name, color }) => ({ id, name, color });
+    if (state.view === 'play' || state.view === 'end') {
+      // A player who leaves keeps the points. A new player comes last.
+      state.players = state.players.map((p) => (inRoster(p) ? player(inRoster(p)) : p));
+      state.players.push(...roster.filter((r) => !state.players.some((p) => p.id === r.id)).map(player));
+    } else {
+      state.players = roster.map(player);
+    }
+    if (scene() === 'phrase' && message.round === round()) {
+      const pins = {};
+      state.players.forEach((p, i) => { if (inRoster(p)?.pin) pins[i] = inRoster(p).pin; });
+      state.pins = { ...state.pins, [phrase().id]: pins };
+    }
+    save();
+    tellPhones();
+    refreshPeople();
+    waitForAll(message.round);
+  }
+
+  /* When all have locked, there is a short time to change your mind. */
+  function waitForAll(of) {
+    clearTimeout(allReady);
+    const here = roster.filter((r) => r.online);
+    if (scene() !== 'phrase' || of !== round() || !here.length || !here.every((r) => r.locked)) return;
+    allReady = setTimeout(() => { if (scene() === 'phrase' && of === round()) actions.reveal(); }, 1500);
+  }
+
+  /* Changes the list of people without a new screen, so that the writing on the board does not start again. */
+  function refreshPeople() {
+    const view = board.querySelector('.view:not(.leaving)');
+    if (!view || !state.room) return;
+    if (state.view === 'lobby') view.querySelector('.names').innerHTML = nameList();
+    const ready = view.querySelector('.ready');
+    if (ready) {
+      ready.innerHTML = readyList();
+      ready.classList.toggle('many', many());
+    }
+    go.disabled = !primary()[2];
+  }
+
+  /* What the phones show now. They get the answer only when the board shows it. */
+  function phoneScreen() {
+    if (state.view === 'end') {
+      const sum = scores();
+      const rows = state.players.map((p, i) => ({ ...p, sum: sum[i] })).sort((a, b) => b.sum - a.sum);
+      return { phase: 'end', rows: rows.map((r) => ({ ...r, rank: 1 + rows.filter((o) => o.sum > r.sum).length })) };
+    }
+    if (state.view !== 'play') return { phase: 'lobby' };
+    if (state.stage !== 'answer') return { phase: 'guess', round: round(), level: state.level };
+    const p = phrase(), hits = answerZones(M, p), pins = pinsOf(p.id);
+    const rows = results(p.id).map((r) => {
+      const { id, name, color } = state.players[r.player], at = pins[r.player];
+      return { id, name, color, points: r.points, ...(at && { at, to: r.to?.map((n) => Math.round(n * 10) / 10) ?? null, km: r.to ? Math.round(r.km) : null }) };
+    });
+    return { phase: 'answer', round: round(), level: state.level, place: p.sted, hits, near: neighbours(M, hits), spot: p.omraade ? null : project([p.lon, p.lat]), rows };
+  }
+
+  function tellPhones() {
+    if (!line || !online) return;
+    const screen = phoneScreen(), text = JSON.stringify(screen);
+    if (text !== told && line.send({ t: 'show', screen })) told = text;
+  }
+
+  function drawPoster(code) {
+    const address = `${location.host}${location.pathname.replace(/[^/]*$/, '')}deltag`;
+    const qr = window.qrcode(0, 'M');
+    qr.addData(`${location.protocol}//${address}?${code}`);
+    qr.make();
+    const n = qr.getModuleCount(), eyes = [[0, 0], [n - 7, 0], [0, n - 7]];
+    const inEye = (x, y) => eyes.some(([ex, ey]) => x >= ex && x < ex + 7 && y >= ey && y < ey + 7);
+    let dots = '';
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (qr.isDark(y, x) && !inEye(x, y)) dots += `<rect x="${x - 0.01}" y="${y - 0.01}" width="1.02" height="1.02" rx=".22"/>`;
+    // The corners stay almost square. Some phones cannot find a code with round corners.
+    const corners = eyes.map(([x, y]) => `<rect x="${x + 0.5}" y="${y + 0.5}" width="6" height="6" rx=".45" class="ring"/><rect x="${x + 2}" y="${y + 2}" width="3" height="3" rx=".35"/>`).join('');
+    $('.qr').innerHTML = `<svg viewBox="-3 -3 ${n + 6} ${n + 6}">${dots}${corners}</svg>`;
+    $('.poster .code').textContent = code;
+    $('.address').innerHTML = `Eller gå til <b>${esc(address)}</b>`;
+  }
+
+  setInterval(() => {
+    const el = board.querySelector('.view:not(.leaving) .clock');
+    if (!el || scene() !== 'phrase') return;
+    const left = state.ends ? Math.max(0, Math.ceil((state.ends - Date.now()) / 1000)) : state.time;
+    if (el.textContent !== String(left)) el.textContent = left;
+    el.classList.toggle('last', left <= 10);
+    if (!left) actions.reveal();
+  }, 200);
+
   function showView(name, isNew) {
     const [, , w, h] = SCENES[name].board;
     const view = document.createElement('div');
@@ -471,19 +657,9 @@
 
   /* ---------- What is drawn on the wall map ---------- */
 
-  function marker(i, x, y, drop) {
-    return `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)})"><g class="pin${drop ? ' drop' : ''}">
-      <path class="cast" d="M0 0L8 -4.5"/><ellipse class="cast" cx="12.5" cy="-7.5" rx="7" ry="4.6" transform="rotate(-28 12.5 -7.5)"/>
-      <path class="needle" d="M0 0L1.6 -10"/>
-      <circle class="head" cx="2.6" cy="-15.6" r="7.7" fill="${COLORS[i]}"/><circle cx="2.6" cy="-15.6" r="7.7" fill="url(#shine)"/>
-      <text x="2.6" y="-15.4" dy=".35em" fill="${INK[i]}">${i + 1}</text>
-      <ellipse class="spot" cx="-.2" cy="-19.8" rx="2.3" ry="1.3" transform="rotate(-35 -.2 -19.8)"/>
-    </g></g>`;
-  }
-
   /* Put each distance next to its pin without covering another pin, another distance or the answer. */
   function placeLabels(items, target) {
-    const taken = [[target[0] - 10, target[1] - 10, 20, 20]];
+    const taken = target ? [[target[0] - 10, target[1] - 10, 20, 20]] : [];
     for (const it of items) taken.push([it.x - 6, it.y - 24, 17, 24]);
     const over = (a, b) => Math.max(0, Math.min(a[0] + a[2], b[0] + b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[1] + a[3], b[1] + b[3]) - Math.max(a[1], b[1]));
     for (const it of items) {
@@ -523,10 +699,10 @@
 
   function drawMap(name, isNew) {
     const p = name === 'pins' || name === 'answer' ? phrase() : null;
-    const hit = name === 'answer' ? M.zoneAt(place(p)) : -1;
-    const near = M.neighbours(hit);
+    const hits = name === 'answer' ? answerZones(M, p) : [];
+    const near = neighbours(M, hits);
     zonePaths.forEach((z, i) => {
-      z.classList.toggle('hit', i === hit);
+      z.classList.toggle('hit', hits.includes(i));
       z.classList.toggle('near', near.includes(i));
     });
     stage.classList.toggle('placing', name === 'pins');
@@ -537,30 +713,32 @@
       drawnPins = {};
       return;
     }
-    const pins = Object.entries(pinsOf(p.id)).filter(([i]) => state.teams[i]).map(([i, pin]) => {
+    const pins = Object.entries(pinsOf(p.id)).filter(([i]) => names()[i]).map(([i, pin]) => {
       const [x, y] = project(pin);
       return { i: Number(i), x, y, key: `${x.toFixed(1)},${y.toFixed(1)}` };
     });
 
     if (name === 'pins') {
-      overlay.innerHTML = pins.map((q) => marker(q.i, q.x, q.y, drawnPins[q.i] !== q.key)).join('');
+      overlay.innerHTML = pins.map((q) => marker(colorOf(q.i), markOf(q.i), q.x, q.y, { drop: drawnPins[q.i] !== q.key })).join('');
       drawnPins = Object.fromEntries(pins.map((q) => [q.i, q.key]));
       return;
     }
 
     // The answer. A screen that is only redrawn keeps what it shows.
     if (!isNew) return;
-    const [tx, ty] = project(place(p));
+    const spot = p.omraade ? null : project([p.lon, p.lat]);
     const list = results(p.id);
     const still = calm.matches;
+    const rays = pins.map((q) => ({ ...q, to: list[q.i].to })).filter((q) => q.to);
     const order = [...pins].sort((a, b) => list[b.i].km - list[a.i].km);   // The closest distance comes last.
+    const labelled = many() ? order.slice(-3) : order;
     overlay.innerHTML =
-      pins.map((q) => `<line class="ray" data-i="${q.i}" x1="${q.x}" y1="${q.y}" x2="${still ? tx : q.x}" y2="${still ? ty : q.y}"/>`).join('') +
-      `<g transform="translate(${tx} ${ty})"><g class="target pop" style="--d:.8s"><circle class="ring" r="10"/><circle class="core" r="4.4"/><circle class="dot" r="1.6"/></g><circle class="pulse" r="9"/></g>` +
-      pins.map((q) => marker(q.i, q.x, q.y, false)).join('') +
-      order.map((q, n) => `<g class="distance" data-i="${q.i}" transform="translate(${q.x} ${q.y})"><g class="pop${list[q.i].closest ? ' closest' : ''}" style="--d:${(1.5 + n * 0.25).toFixed(2)}s"><rect height="15" rx="3"/><text>${km(list[q.i].km)}</text></g></g>`).join('');
-    placeLabels(order.map((q) => ({ x: q.x, y: q.y, el: overlay.querySelector(`.distance[data-i="${q.i}"]`) })), [tx, ty]);
-    if (!still) grow(pins.map((q) => ({ el: overlay.querySelector(`.ray[data-i="${q.i}"]`), x1: q.x, y1: q.y, x2: tx, y2: ty })), 950, 700);
+      rays.map((q) => `<line class="ray" data-i="${q.i}" x1="${q.x}" y1="${q.y}" x2="${still ? q.to[0] : q.x}" y2="${still ? q.to[1] : q.y}"/>`).join('') +
+      (spot ? `<g transform="translate(${spot[0]} ${spot[1]})"><g class="target pop" style="--d:.8s"><circle class="ring" r="10"/><circle class="core" r="4.4"/><circle class="dot" r="1.6"/></g><circle class="pulse" r="9"/></g>` : '') +
+      pins.map((q) => marker(colorOf(q.i), markOf(q.i), q.x, q.y)).join('') +
+      labelled.map((q, n) => `<g class="distance" data-i="${q.i}" transform="translate(${q.x} ${q.y})"><g class="pop${list[q.i].closest ? ' closest' : ''}" style="--d:${(1.5 + n * 0.25).toFixed(2)}s"><rect height="15" rx="3"/><text>${list[q.i].to ? km(list[q.i].km) : 'I området'}</text></g></g>`).join('');
+    placeLabels(labelled.map((q) => ({ x: q.x, y: q.y, el: overlay.querySelector(`.distance[data-i="${q.i}"]`) })), spot);
+    if (!still) grow(rays.map((q) => ({ el: overlay.querySelector(`.ray[data-i="${q.i}"]`), x1: q.x, y1: q.y, x2: q.to[0], y2: q.to[1] })), 950, 700);
     drawnPins = {};
   }
 
@@ -584,6 +762,7 @@
     go.disabled = !ready;
     nav.innerHTML = linksFor(name);
     updatePlayer();
+    tellPhones();
     if (again && !isNew) stage.querySelector(again)?.focus({ preventScroll: true });
   }
 
@@ -601,12 +780,12 @@
           <h2 id="note-title">Sådan spiller man</h2>
           <ol>
             <li>Lyt til optagelsen</li>
-            <li>${solo() ? 'Sæt en nål på kortet' : 'Hvert hold sætter en nål på kortet'}</li>
-            <li>${solo() ? 'Du får' : 'Hvert hold får'} point baseret på dette:</li>
+            <li>Sæt en nål på kortet, på telefonen eller på et printet kort</li>
+            <li>Du får point baseret på dette:</li>
           </ol>
           <dl>
             ${hitTypes().map(([text, points]) => `<div><dt>${text}</dt><dd>${points} point</dd></div>`).join('')}
-            ${solo() ? '' : '<div class="extra"><dt>Tættest af alle hold</dt><dd>+1 ekstra</dd></div>'}
+            <div class="extra"><dt>Tættest af alle</dt><dd>+1 ekstra</dd></div>
           </dl>
         </div></div>
         <div class="rod"></div>
@@ -678,7 +857,7 @@
       return;
     }
     if (e.key === 'f' || e.key === 'F') return actions.fullscreen();
-    if (state.view === 'play' && state.stage === 'pins' && state.teams[e.key - 1] !== undefined) return set({ team: e.key - 1 });
+    if (state.view === 'play' && state.stage === 'pins' && names()[e.key - 1] !== undefined) return set({ team: e.key - 1 });
     if ((e.key === 'ArrowRight' || (e.key === ' ' && !e.target.closest('button, a'))) && !e.repeat) {
       if (state.view !== 'play') return;
       const [action, , ready] = primary();
@@ -724,6 +903,7 @@
     }
     stage.getBoundingClientRect();   // Place everything before the first movement.
     stage.classList.remove('booting');
+    if (state.room) openRoom();
     render();
   });
 })();

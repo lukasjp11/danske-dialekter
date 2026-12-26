@@ -2,3 +2,5 @@
 Thumbs.db
 .lavish/
 __pycache__/
+node_modules/
+.wrangler/

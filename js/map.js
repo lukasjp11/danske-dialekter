@@ -41,6 +41,9 @@
     `<path class="abroad" d="${window.MAP.sweden}${window.MAP.germany}"/>` +
     `<rect class="inset" x="${inset.x}" y="${inset.y}" width="${inset.w}" height="${inset.h}"/>` +
     `<path class="coast" d="${window.MAP.denmark}"/>`;
+  const wideBase = base
+    .replace(`width="${width}" height="${height}"`, 'x="-1000" y="-1000" width="2400" height="2400"')
+    .replace(window.MAP.sweden + window.MAP.germany, window.MAP.around);
   const labels = '<g class="towns" aria-hidden="true">' + towns.map((t) => {
     const toLeft = LEFT.has(t.navn);
     return `<circle cx="${t.x}" cy="${t.y}" r="1"/><text x="${t.x + (toLeft ? -2.4 : 2.4)}" y="${t.y + 1.9}"${toLeft ? ' text-anchor="end"' : ''}>${t.navn}</text>`;
@@ -63,6 +66,16 @@
       return -1;
     }
 
+    /* The zones of this level that cover some areas of the level "normal". */
+    function zonesIn(names) {
+      const larger = key === 'let' ? window.MAP.levels.normal.filter((z) => names.includes(z.navn)).map((z) => z.over) : names;
+      return zones.flatMap((z, i) => (larger.includes(key === 'svaer' ? z.over : z.navn) ? [i] : []));
+    }
+
+    /* The border lines of a zone, in map units. */
+    const rings = (i) => zones[i].d.split('Z').filter(Boolean)
+      .map((ring) => [...ring.matchAll(/(-?[\d.]+)[ ,](-?[\d.]+)/g)].map((m) => [Number(m[1]), Number(m[2])]));
+
     // The school-map colours. Zones that touch get different colours.
     function colourZones() {
       const cells = zones.map((z) => new Set(
@@ -82,12 +95,13 @@
     }
     const colours = colourZones();
 
-    function svg() {
+    /* around: the sea and the land also continue outside the frame. */
+    function svg({ around = false } = {}) {
       const parts = zones.map((z, i) => `<path class="zone c${colours[i]}" d="${z.d}"/>`).join('');
-      return `<svg class="map" viewBox="0 0 ${width} ${height}" role="img" aria-label="Kort over Danmark med områder">${base}<g class="zones">${parts}</g>${labels}<g class="overlay"></g></svg>`;
+      return `<svg class="map" viewBox="0 0 ${width} ${height}" role="img" aria-label="Kort over Danmark med områder">${around ? wideBase : base}<g class="zones">${parts}</g>${labels}<g class="overlay"></g></svg>`;
     }
 
-    return { ...LEVELS[key], svg, zoneAt, zoneName: (i) => (i < 0 ? '' : zones[i].navn), neighbours: (i) => (i < 0 ? [] : zones[i].naboer) };
+    return { ...LEVELS[key], svg, zoneAt, zonesIn, rings, zoneName: (i) => (i < 0 ? '' : zones[i].navn), neighbours: (i) => (i < 0 ? [] : zones[i].naboer) };
   }
 
   const built = {};

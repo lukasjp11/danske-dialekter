@@ -6,10 +6,16 @@ window.PHRASES = (function () {
   function au(nr) {
     return { original: AU_SOUND + nr + '.mp3', kilde: 'Peter Skautrup Centret, Aarhus Universitet', url: AU + 'samlinger/baandsamling/dialektproever#d' + parseInt(nr, 10) };
   }
-  function ku(navn) {
-    return { original: KU + 'files/map-data/audio/lokal/' + navn + '.mp3', kilde: 'dialekt.dk, Københavns Universitet', url: KU };
+  function ku(navn, mappe) {
+    return { original: KU + 'files/map-data/audio/' + (mappe || 'lokal') + '/' + navn + '.mp3', kilde: 'dialekt.dk, Københavns Universitet', url: KU };
   }
 
+  function region(navn) {
+    return ku(navn, 'regional');
+  }
+
+  // omraade is the answer for a clip without an exact place: areas of the level "normal" in tools/areas.csv.
+  // tjek is for a clip that nobody has listened to. tjek.html shows these clips.
   // klip is the part of the recording that plays before the guess, in seconds.
   // form is the loudness from 0 to 9, for the clip and for the full recording.
   return [
@@ -199,6 +205,66 @@ window.PHRASES = (function () {
       ord: [['jæn', 'ene'], ['møj', 'meget'], ['tåskehue', 'torskehoved']],
       fakta: 'Fortælleren var inviteret på jagt, og jægerne skulle have kogt torsk.',
       klip: { fra: 53.4, til: 67.0, form: '0726110587153242200000000787644578563326272543111056029994826310' }, form: '7640616868585555674617495466492571876975754956867655758767768964', fra: ku('Elling') },
+    { id: 'fyn', sted: 'Fyn', egn: 'Svaret er et helt område', omraade: ['Vestfyn', 'Nordfyn', 'Østfyn', 'Odense', 'Sydfyn'],
+      tekst: 'Ja sir så tit ja ku gåt tænk ma å ha lewwet før, får ja syns de lyer så hygli',
+      dansk: 'Jeg siger så tit, at jeg godt kunne tænke mig at have levet før, for jeg synes, det lyder så hyggeligt',
+      ord: [['ma', 'mig'], ['lewwet', 'levet'], ['hygli', 'hyggeligt']],
+      fakta: 'Optaget i 1983. Fortælleren har et fritidslandbrug og synes, at naboerne holdt bedre sammen før i tiden.',
+      klip: { fra: 34.1, til: 47.2, form: '0664433016540296722121000227335500052444545763557500233247899761' }, form: '3252256223572045735315749747264762747849764845276657455557854554', fra: region('Fyn_reg'), tjek: true },
+    { id: 'sjaelland', sted: 'Sjælland', egn: 'Svaret er et helt område', omraade: ['Vestsjælland', 'Sydsjælland', 'Ringsted og Sorø', 'Køge og Stevns', 'Holbæk', 'Kalundborg', 'Roskilde', 'Odsherred'],
+      tekst: 'Nu kåmmer probleme først i mårn tidli, når ja ska te å skriw arbajdsædler',
+      dansk: 'Nu kommer problemet først i morgen tidlig, når jeg skal til at skrive arbejdssedler',
+      ord: [['mårn', 'morgen'], ['te å', 'til at'], ['skriw', 'skrive']],
+      fakta: 'Optaget i 1990. En ung maskinarbejder skal fortælle, hvad dagen er gået med.',
+      klip: { fra: 95.0, til: 109.2, form: '1325343111111111111111269959511223111111143553452435222336666421' }, form: '5345455423387543239854357453972432275432542332012161334423556544', fra: region('Sjaelland_reg'), tjek: true },
+    { id: 'nordjylland', sted: 'Nordjylland', egn: 'Svaret er et helt område', omraade: ['Vendsyssel', 'Han Herred', 'Himmerland', 'Østhimmerland'],
+      tekst: 'De kåster jo ek abajsgiwwern nå å sæn piern jæm',
+      dansk: 'Det koster jo ikke arbejdsgiveren noget at sende pigerne hjem',
+      ord: [['ek', 'ikke'], ['nå', 'noget'], ['piern', 'pigerne']],
+      fakta: 'Fra radioen i 1984. Det handler om arbejdet med at skære fisk op, og om dage uden løn.',
+      klip: { fra: 37.7, til: 48.9, form: '1323310001699621000039884782573353400006351735431003564343232000' }, form: '6676778875298796643207585976424338596455409747565747566387666542', fra: region('Nordjylland_reg'), tjek: true },
+    { id: 'oestjylland', sted: 'Østjylland', egn: 'Svaret er et helt område', omraade: ['Aarhus', 'Skanderborg', 'Horsens', 'Djursland', 'Randers'],
+      tekst: 'Å ja kåm i lær å ja fåtrø jo nåk allerej æfter et år',
+      dansk: 'Og jeg kom i lære, og jeg fortrød jo nok allerede efter et år',
+      ord: [['lær', 'lære'], ['fåtrø', 'fortrød'], ['allerej', 'allerede']],
+      fakta: 'Optaget i 1987. Fortælleren er født i 1947 og kom i købmandslære. Forældrene havde regnet med en tømrer.',
+      klip: { fra: 55.6, til: 70.7, form: '0078964431545333012345312433331000144329953630001003316662342232' }, form: '8646379554526673255414551492254217533372536125474322106238332242', fra: region('Oestjylland_reg'), tjek: true },
+    { id: 'soenderjylland', sted: 'Sønderjylland', egn: 'Svaret er et helt område', omraade: ['Tønder', 'Aabenraa', 'Haderslev', 'Als og Sundeved'],
+      tekst: 'Å dær falt han så uhældi a han støtte gevæepiben gænnem kennen å slo tænnerne u',
+      dansk: 'Og der faldt han så uheldigt, at han stødte geværpiben gennem kinden og slog tænderne ud',
+      ord: [['uhældi', 'uheldigt'], ['kennen', 'kinden'], ['u', 'ud']],
+      fakta: 'Optaget i 1979. Det handler om en dansksindet soldat i den tyske hær, der var sendt til Rusland.',
+      klip: { fra: 2.8, til: 17.1, form: '0017128544653814964371111146662111116899577776455333310001943310' }, form: '7367459725878529937673468418275969458774844656556459456355654483', fra: region('Soenderjylland_reg'), tjek: true },
+    { id: 'langeland', sted: 'Langeland', egn: 'Svaret er et helt område', omraade: ['Langeland'],
+      tekst: 'Når nown fek børn så kåm nabowerne å jalp te',
+      dansk: 'Når nogen fik børn, så kom naboerne og hjalp til',
+      ord: [['nown', 'nogen'], ['nabowerne', 'naboerne'], ['jalp te', 'hjalp til']],
+      fakta: 'Optaget i 1986. Fortælleren er født i 1937 og var ung pige i huset på en lille ø, før der kom bro.',
+      klip: { fra: 85.6, til: 100.8, form: '0067733879886005775960397246920000233445313422896224868910035952' }, form: '3487610110477233216234253787665857656496243735536448769786448764', fra: region('Langeland_reg'), tjek: true },
+    { id: 'lolland', sted: 'Lolland', egn: 'Svaret er et helt område', omraade: ['Lolland'],
+      tekst: 'Ja vå ek der bar en gang, ja var der faktisk … hunnerd gang næsten',
+      dansk: 'Jeg var der ikke bare én gang, jeg var der faktisk … hundrede gange næsten',
+      ord: [['vå ek', 'var ikke'], ['bar', 'bare'], ['hunnerd', 'hundrede']],
+      fakta: 'Optaget i 1981. Fortælleren ville i lære i en radioforretning og blev ved med at spørge.',
+      klip: { fra: 14.4, til: 28.5, form: '0535867656431023019744450001297756662147643995562001457653435731' }, form: '5789767568948475776856597986721557563684564956651147685383455151', fra: region('Lolland_reg'), tjek: true },
+    { id: 'koebenhavn-lav', sted: 'København', egn: 'Lavkøbenhavnsk', omraade: ['København'],
+      tekst: 'Når hun trued mæ å hænte enspæktøren, så råj hun altid ned a stolen',
+      dansk: 'Når hun truede med at hente inspektøren, så røg hun altid ned af stolen',
+      ord: [['trued', 'truede'], ['råj', 'røg'], ['ned a', 'ned af']],
+      fakta: 'Optaget i 1988. Fortælleren er født i 1957. En pige i klassen besvimede på kommando, så læreren ikke turde gå.',
+      klip: { fra: 97.1, til: 113.6, form: '0285465520029643533527442341004984434365553534912965441284543200' }, form: '2773573442323445333138989617556542554332345531274333233544354653', fra: region('Lavkoebenhavnsk'), tjek: true },
+    { id: 'koebenhavn-hoej', sted: 'København', egn: 'Højkøbenhavnsk', omraade: ['København'],
+      tekst: 'De var sån en stor ko vi hadde te å sedde på, å såm man ku trække',
+      dansk: 'Det var sådan en stor ko, vi havde til at sidde på, og som man kunne trække',
+      ord: [['sån', 'sådan'], ['te å', 'til at'], ['sedde', 'sidde']],
+      fakta: 'Optaget i 1980. Fortælleren er født i 1941. Koen var et stykke legetøj, og en dag blev den stjålet.',
+      klip: { fra: 19.4, til: 30.6, form: '5668510163002575950000065342742255661165762358943179795779647496' }, form: '3347486375576797578346533478564324268756554555473707652754974497', fra: region('Hoejkoebenhavnsk'), tjek: true },
+    { id: 'bornholm', sted: 'Bornholm', egn: 'Svaret er hele øen', omraade: ['Bornholm'],
+      tekst: 'Når ja ankåm te jæmmed så sto faren i døren mæ ed kosteskaft',
+      dansk: 'Når jeg ankom til hjemmet, så stod faren i døren med et kosteskaft',
+      ord: [['jæmmed', 'hjemmet'], ['sto', 'stod'], ['mæ ed', 'med et']],
+      fakta: 'Fra radioen omkring 1970. En frisør fortæller om 1920\'erne, hvor mange piger ville have kort hår.',
+      klip: { fra: 32.6, til: 48.1, form: '0587472005972103866344454000585558434658866230457898432096315410' }, form: '4466196655600940634410337563576557764156264542664744836300654341', fra: region('Bornholm1'), tjek: true },
     { id: 'rye', sted: 'Gammel Rye', egn: 'Østjylland, sydøst for Silkeborg', lon: 9.7019, lat: 56.0786,
       tekst: 'Han wa frøgtli næri, får han vil go å slok lywset',
       dansk: 'Han var frygtelig nærig, for han ville gå og slukke lyset',

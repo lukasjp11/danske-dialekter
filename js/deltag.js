@@ -1,0 +1,386 @@
+(function () {
+  'use strict';
+
+  const { project, unproject, width: WIDTH, height: HEIGHT } = window.DKMap;
+  const { COLORS, INK, SHINE, esc, initial, marker } = window.Pins;
+  const STORE = 'danske-dialekter-telefon';
+  const CODE = /^[A-Z]{4}$/;
+  const FINGER = 34;         // px. The tip of a pin that you drag is this far above the finger.
+  const MOST_ZOOM = 7;
+
+  const app = document.getElementById('app');
+  const saved = load();
+  let code = decodeURIComponent(location.search.slice(1)).toUpperCase();
+  if (!CODE.test(code)) code = '';
+  let room = null;           // The connection.
+  let last = null;           // The last message from the room.
+  let me = null;
+  let used = [];
+  let form = { name: saved.name || '', color: saved.color ?? -1, error: '', open: false };
+  let guess = { round: null, at: null, locked: false };
+  let waiting = false;       // The room has not confirmed the last change of the pin.
+  let shown = '';
+
+  function load() {
+    let s = {};
+    try { s = JSON.parse(localStorage.getItem(STORE)) || {}; } catch { /* A damaged state starts again. */ }
+    return { ...s, key: s.key || window.Room.newKey() };
+  }
+
+  function save() {
+    try { localStorage.setItem(STORE, JSON.stringify(saved)); } catch { /* The game works, but a reload needs a new name. */ }
+  }
+  save();
+
+  const style = (color) => `--c:${COLORS[color]};--i:${INK[color]}`;
+  const badge = (p) => `<span class="badge" style="${style(p.color)}">${esc(initial(p.name))}</span>`;
+  const points = (n) => `${n} point`;
+
+  /* ---------- The room ---------- */
+
+  function join() {
+    room?.close();
+    last = null;
+    me = null;
+    room = window.Room.connect({ code, key: saved.key, role: 'player', onMessage: receive, onStatus: status });
+  }
+
+  function status(online) {
+    offline.hidden = online || !me;
+    if (!online && !me && !form.error) {
+      form.error = 'Der er ingen forbindelse. Vi prøver igen.';
+      render();
+    }
+  }
+
+  function receive(message) {
+    if (message.t === 'refused') {
+      form = { ...form, open: false, error: me ? 'Spillet er slut.' : `Spillet ${code} findes ikke. Tjek koden på skærmen.` };
+      room = last = me = null;
+      code = '';
+      offline.hidden = true;
+      window.Room.keepAwake(false);
+      return render();
+    }
+    const first = !last || !offline.hidden;
+    last = message;
+    used = message.used;
+    me = message.me || null;
+    form.error = message.full ? 'Spillet er fuldt. Der er plads til 12.' : '';
+    if (used.includes(form.color) || form.color < 0) form.color = COLORS.findIndex((_, i) => !used.includes(i));
+
+    const { phase, round } = message.screen;
+    if (!me || phase !== 'guess' || round !== guess.round) waiting = false;
+    if (waiting && String(me.pin) === String(guess.at) && me.locked === guess.locked) waiting = false;
+    if (waiting) {
+      if (first) sendGuess();
+    } else if (me) {
+      guess = { round, at: me.pin, locked: me.locked };
+    }
+    render();
+  }
+
+  function sendGuess() {
+    waiting = true;
+    const { round, at, locked } = guess;
+    if (last?.me?.locked) room.send({ t: 'lock', round, on: false });
+    room.send({ t: 'pin', round, at });
+    if (locked) room.send({ t: 'lock', round, on: true });
+  }
+
+  /* ---------- Views ---------- */
+
+  function joinView() {
+    const known = code && last;
+    return `<form class="sheet" data-form="join">
+      <h1>Danske dialekter</h1>
+      ${known ? `<p class="room">Spil <b>${code}</b></p>` : `<label for="code">Koden på skærmen</label>
+      <input class="code" type="text" id="code" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" value="${code}">`}
+      ${known ? `<label for="name">Hvad hedder du?</label>
+      <input type="text" id="name" maxlength="14" autocomplete="off" spellcheck="false" value="${esc(form.name)}">
+      <fieldset class="pick"><legend>Vælg din nål</legend><div class="heads">${COLORS.map((_, i) => `<button type="button" style="${style(i)}" data-action="color" data-n="${i}" aria-label="Farve ${i + 1}" aria-pressed="${i === form.color}"${used.includes(i) ? ' disabled' : ''}></button>`).join('')}</div></fieldset>` : ''}
+      <p class="error" role="alert">${esc(form.error)}</p>
+      <div class="push"></div>
+      ${known ? `<button class="button"${form.name.trim() ? '' : ' disabled'}>${me ? 'Gem' : 'Deltag'}</button><button type="button" class="link" data-action="leave">Et andet spil</button>` : '<a class="link" href="index.html?tv">Vis den store skærm her</a>'}
+    </form>`;
+  }
+
+  function lobbyView() {
+    return `<div class="sheet">
+      <h1>Du er med</h1>
+      <p class="hello">${badge(me)}${esc(me.name)}</p>
+      <ul class="how"><li>Hør klippet på den store skærm.</li><li>Tryk på kortet, der hvor du tror, personen kommer fra.</li><li>Knib for at zoome. Træk i nålen for at flytte den.</li></ul>
+      <p class="wait">Spillet starter på den store skærm.</p>
+      <div class="push"></div>
+      <button type="button" class="link" data-action="rename">Ret navn eller nål</button>
+    </div>`;
+  }
+
+  function answerView({ place, rows }) {
+    const mine = rows.find((r) => r.id === me.id);
+    const far = !mine ? 'Du er med fra næste klip' : mine.km === undefined ? 'Du satte ingen nål' : mine.km === null ? 'Inden for området' : `${mine.km.toLocaleString('da-DK')} km væk`;
+    return `<div class="answer">
+      <div class="result"><h1>${esc(place)}</h1>${mine ? `<p class="points">${mine.points ? '+' : ''}${points(mine.points)}</p>` : ''}<p class="far">${far}</p></div>
+      <div class="small-map"></div>
+    </div>`;
+  }
+
+  function endView({ rows }) {
+    const mine = rows.find((r) => r.id === me.id);
+    return `<div class="sheet">
+      <h1>${!mine ? 'Spillet er slut' : mine.rank === 1 ? 'Du vandt!' : `Du blev nr. ${mine.rank}`}</h1>
+      <ol class="ranks">${rows.map((r) => `<li${r.id === me.id ? ' class="mine"' : ''}>${badge(r)}<span>${esc(r.name)}</span><b>${points(r.sum)}</b></li>`).join('')}</ol>
+      <p class="wait">Næste spil starter på den store skærm.</p>
+    </div>`;
+  }
+
+  app.innerHTML = '<div class="panel"></div><div class="guess" hidden><button type="button" class="lock" data-action="lock" hidden></button></div><p class="offline" role="status" hidden>Forbinder igen …</p>';
+  const panel = app.querySelector('.panel'), board = app.querySelector('.guess'), lock = app.querySelector('.lock'), offline = app.querySelector('.offline');
+
+  function render() {
+    const screen = last?.screen;
+    const view = !me || form.open ? 'join' : screen.phase;
+    const guessing = view === 'guess';
+    panel.hidden = guessing;
+    panel.style.display = guessing ? 'none' : '';
+    board.hidden = !guessing;
+    if (me) window.Room.keepAwake(true);
+    if (guessing) {
+      shown = view;
+      return drawGuess(screen.level);
+    }
+    const key = view === 'join' ? `join ${code} ${Boolean(last)} ${used} ${form.color} ${form.error}` : JSON.stringify([view, screen, me.id, me.name, me.color]);
+    if (key === shown) return;
+    const field = document.activeElement?.id, at = document.activeElement?.selectionStart;
+    if (!shown.startsWith(view)) panel.scrollTop = 0;
+    shown = key;
+    panel.innerHTML = view === 'join' ? joinView() : view === 'lobby' ? lobbyView() : view === 'answer' ? answerView(screen) : endView(screen);
+    if (view === 'answer') drawAnswer(screen);
+    const again = field && panel.querySelector(`#${field}`);
+    if (again) { again.focus(); again.setSelectionRange(at, at); }
+  }
+
+  function drawAnswer({ level, hits, near, spot, rows }) {
+    const M = window.DKMap.level(level), holder = panel.querySelector('.small-map');
+    holder.innerHTML = M.svg();
+    const map = holder.firstElementChild;
+    map.insertAdjacentHTML('afterbegin', SHINE);
+    map.querySelectorAll('.zone').forEach((z, i) => {
+      z.classList.toggle('hit', hits.includes(i));
+      z.classList.toggle('near', near.includes(i));
+    });
+    // Your own pin comes last, so that it is on top.
+    const list = rows.filter((r) => r.at).sort((a, b) => (a.id === me.id) - (b.id === me.id)).map((r) => ({ ...r, xy: project(r.at) }));
+    map.querySelector('.overlay').innerHTML =
+      list.filter((r) => r.to).map((r) => `<line class="ray${r.id === me.id ? ' mine' : ''}" x1="${r.xy[0]}" y1="${r.xy[1]}" x2="${r.to[0]}" y2="${r.to[1]}"/>`).join('') +
+      (spot ? `<g transform="translate(${spot[0]} ${spot[1]}) scale(1.5)"><g class="target"><circle class="ring" r="8"/><circle class="core" r="4.4"/><circle class="dot" r="1.6"/></g></g>` : '') +
+      list.map((r) => marker(r.color, initial(r.name), ...r.xy, { scale: r.id === me.id ? 1.7 : 1.25 })).join('');
+  }
+
+  /* ---------- The map of the guess ---------- */
+
+  let map = null, overlay, mapLevel = '';
+  let size = { w: 1, h: 1 }, base = 1;                               // base: map units for each px without zoom.
+  let eye = { x: WIDTH / 2, y: HEIGHT / 2, zoom: 1 };
+  let lift = null;                                                   // The place of a pin that you drag, in map units.
+  let frame = 0;
+
+  const unit = () => base / eye.zoom;
+  const toMap = (x, y) => [eye.x + (x - size.w / 2) * unit(), eye.y + (y - size.h / 2) * unit()];
+
+  function drawGuess(level) {
+    if (level !== mapLevel) {
+      map?.remove();
+      board.insertAdjacentHTML('afterbegin', window.DKMap.level(level).svg({ around: true }));
+      map = board.querySelector('.map');
+      map.setAttribute('preserveAspectRatio', 'none');
+      map.setAttribute('aria-label', 'Kort over Danmark. Tryk for at sætte din nål.');
+      map.insertAdjacentHTML('afterbegin', SHINE);
+      overlay = map.querySelector('.overlay');
+      mapLevel = level;
+    }
+    if (drawGuess.round !== guess.round) {
+      drawGuess.round = guess.round;
+      eye = { x: WIDTH / 2, y: HEIGHT / 2, zoom: 1 };
+      lift = null;
+      fingers.clear();
+    }
+    lock.hidden = !guess.at;
+    lock.setAttribute('aria-pressed', guess.locked);
+    lock.textContent = guess.locked ? '✓ Låst' : 'Lås';
+    measure();
+  }
+
+  function measure() {
+    if (board.hidden || !map) return;
+    size = { w: board.clientWidth, h: board.clientHeight };
+    base = Math.max(WIDTH / size.w, HEIGHT / size.h);
+    draw();
+  }
+
+  /* The map stops a little outside its edge, so that the button does not cover the corner. */
+  function limit(v, length, view) {
+    const extra = 90 * unit();
+    return view >= length + 2 * extra || eye.zoom <= 1.01 ? length / 2 : Math.min(length + extra - view / 2, Math.max(view / 2 - extra, v));
+  }
+
+  function draw() {
+    cancelAnimationFrame(frame);
+    frame = requestAnimationFrame(() => {
+      eye.zoom = Math.min(MOST_ZOOM, Math.max(1, eye.zoom));
+      const u = unit(), w = size.w * u, h = size.h * u;
+      eye.x = limit(eye.x, WIDTH, w);
+      eye.y = limit(eye.y, HEIGHT, h);
+      map.setAttribute('viewBox', `${eye.x - w / 2} ${eye.y - h / 2} ${w} ${h}`);
+      map.style.setProperty('--u', u);
+      map.style.setProperty('--label', `${Math.min(14, 8.5 + (eye.zoom - 1) * 2.2)}px`);
+      const at = lift || (guess.at && project(guess.at));
+      overlay.innerHTML = at ? marker(me.color, initial(me.name), at[0], at[1], { scale: u * 2.3 }) : '';
+    });
+  }
+
+  function place(point) {
+    // The pin stays on the map, also when the finger is outside it.
+    const [x, y] = [Math.min(WIDTH, Math.max(0, point[0])), Math.min(HEIGHT, Math.max(0, point[1]))];
+    guess.at = unproject([x, y]).map((n) => Math.round(n * 1e4) / 1e4);
+    guess.locked = false;
+    sendGuess();
+    drawGuess(mapLevel);
+  }
+
+  /* One finger: tap to put the pin, drag the pin, or move the map. Two fingers: zoom. */
+  const fingers = new Map();
+  let act = null;
+
+  function onPin(x, y) {
+    if (!guess.at || guess.locked) return false;
+    const [px, py] = project(guess.at), u = unit();
+    const sx = (px - eye.x) / u + size.w / 2, sy = (py - eye.y) / u + size.h / 2;
+    return Math.abs(x - sx - 5) < 30 && y > sy - 66 && y < sy + 22;
+  }
+
+  function pinch() {
+    const [a, b] = [...fingers.values()];
+    return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, d: Math.max(20, Math.hypot(a.x - b.x, a.y - b.y)) };
+  }
+
+  function begin() {
+    const p = pinch();
+    act = { type: 'pinch', d: p.d, zoom: eye.zoom, hold: toMap(p.x, p.y) };
+  }
+
+  board.addEventListener('pointerdown', (e) => {
+    if (e.target.closest('.lock') || !me || e.button) return;
+    e.preventDefault();
+    try { board.setPointerCapture(e.pointerId); } catch { /* A pointer that has already ended. */ }
+    fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (fingers.size === 1) act = { type: onPin(e.clientX, e.clientY) ? 'pin' : 'map', x: e.clientX, y: e.clientY, hold: toMap(e.clientX, e.clientY), moved: false };
+    else if (fingers.size === 2) { lift = null; begin(); }
+  });
+
+  board.addEventListener('pointermove', (e) => {
+    if (!fingers.has(e.pointerId) || !act) return;
+    fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    const u = unit();
+    if (act.type === 'pinch') {
+      if (fingers.size < 2) return;
+      const p = pinch();
+      eye.zoom = Math.min(MOST_ZOOM, Math.max(1, act.zoom * p.d / act.d));
+      eye.x = act.hold[0] - (p.x - size.w / 2) * unit();
+      eye.y = act.hold[1] - (p.y - size.h / 2) * unit();
+      return draw();
+    }
+    if (!act.moved && Math.hypot(e.clientX - act.x, e.clientY - act.y) < 9) return;
+    act.moved = true;
+    if (act.type === 'pin') lift = toMap(e.clientX, e.clientY - (e.pointerType === 'mouse' ? 0 : FINGER));
+    else {
+      eye.x = act.hold[0] - (e.clientX - size.w / 2) * u;
+      eye.y = act.hold[1] - (e.clientY - size.h / 2) * u;
+    }
+    draw();
+  });
+
+  function finish(e) {
+    if (!fingers.delete(e.pointerId) || !act) return;
+    const done = act;
+    if (fingers.size === 1) {
+      // The other finger continues to move the map, and does not put a pin.
+      const [f] = fingers.values();
+      act = { type: 'map', x: f.x, y: f.y, hold: toMap(f.x, f.y), moved: true };
+      return;
+    }
+    if (fingers.size) return begin();
+    act = null;
+    const point = done.type === 'pin' && done.moved ? lift : done.type === 'map' && !done.moved && !guess.locked ? done.hold : null;
+    lift = null;
+    if (point && e.type === 'pointerup') place(point); else draw();
+  }
+  board.addEventListener('pointerup', finish);
+  board.addEventListener('pointercancel', finish);
+  board.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    const hold = toMap(e.clientX, e.clientY);
+    eye.zoom = Math.min(MOST_ZOOM, Math.max(1, eye.zoom * Math.exp(-e.deltaY / 300)));
+    eye.x = hold[0] - (e.clientX - size.w / 2) * unit();
+    eye.y = hold[1] - (e.clientY - size.h / 2) * unit();
+    draw();
+  }, { passive: false });
+  // Safari zooms the page with this event, also when touch-action is none.
+  document.addEventListener('gesturestart', (e) => e.preventDefault());
+  new ResizeObserver(measure).observe(board);
+
+  /* ---------- Events ---------- */
+
+  const actions = {
+    color(el) { form.color = Number(el.dataset.n); render(); },
+    rename() { form = { ...form, name: me.name, color: me.color, open: true }; render(); },
+    leave() {
+      room?.close();
+      room = last = me = null;
+      code = '';
+      form = { ...form, open: false, error: '' };
+      render();
+    },
+    lock() {
+      if (!guess.at) return;
+      guess.locked = !guess.locked;
+      waiting = true;
+      room.send({ t: 'lock', round: guess.round, on: guess.locked });
+      drawGuess(mapLevel);
+    }
+  };
+
+  document.addEventListener('click', (e) => {
+    const el = e.target.closest('[data-action]');
+    if (el) actions[el.dataset.action](el);
+  });
+
+  document.addEventListener('input', (e) => {
+    if (e.target.id === 'name') {
+      form.name = e.target.value;
+      panel.querySelector('.button').disabled = !form.name.trim();
+    }
+    if (e.target.id !== 'code') return;
+    const typed = e.target.value.toUpperCase();
+    if (!CODE.test(typed)) return;
+    code = typed;
+    form.error = '';
+    e.target.blur();
+    join();
+  });
+
+  document.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const name = form.name.trim();
+    if (!last || !name) return;
+    Object.assign(saved, { name, color: form.color });
+    save();
+    form.open = false;
+    document.activeElement?.blur();
+    if (!room.send({ t: 'join', name, color: form.color })) form.error = 'Der er ingen forbindelse. Prøv igen.';
+    render();
+  });
+
+  render();
+  if (code) join();
+})();
